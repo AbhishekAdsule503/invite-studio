@@ -64,7 +64,7 @@ function VerifyOtpContent() {
 
     setLoading(true);
     try {
-      let regData: { name?: string; email?: string; linkMobile?: string } | null = null;
+      let regData: { name?: string; email?: string } | null = null;
       if (typeof window !== 'undefined') {
         const stored = sessionStorage.getItem('pending_registration');
         if (stored) {
@@ -77,8 +77,7 @@ function VerifyOtpContent() {
       }
 
       const response = await authService.verifyEmailOtp(email, otp, {
-        name: regData?.name,
-        linkMobile: regData?.linkMobile
+        name: regData?.name
       });
 
       if (typeof window !== 'undefined') {
@@ -109,7 +108,7 @@ function VerifyOtpContent() {
     setResendSuccess('');
     setResending(true);
     try {
-      let regData: { name?: string; linkMobile?: string } | null = null;
+      let regData: { name?: string } | null = null;
       if (typeof window !== 'undefined') {
         const stored = sessionStorage.getItem('pending_registration');
         if (stored) {
@@ -122,8 +121,7 @@ function VerifyOtpContent() {
       }
 
       const res = await authService.sendEmailOtp(email, {
-        name: regData?.name,
-        linkMobile: regData?.linkMobile
+        name: regData?.name
       });
       setCountdown(res.resendCooldownSeconds || 60);
       setResendSuccess('A new 5-digit verification code has been dispatched to your email.');

@@ -2,6 +2,9 @@ node_modules/
 dist/
 build/
 coverage/
+.next/
+apps/web/.next/
+apps/api/dist/
 .env
 .env.*
 !.env.example

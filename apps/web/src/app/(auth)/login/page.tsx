@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Mail, ArrowRight, ShieldCheck, Sparkles, PhoneCall, AlertCircle, Info } from 'lucide-react';
+import { Mail, ArrowRight, ShieldCheck, Sparkles, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/Card';
@@ -13,11 +13,6 @@ function isValidEmail(val: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val.trim());
 }
 
-function isValidIndianMobile(val: string): boolean {
-  const cleaned = val.replace(/[\s-]/g, '');
-  return /^(?:\+91|91|0)?[6-9]\d{9}$/.test(cleaned);
-}
-
 export default function LoginPage() {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<'register' | 'login'>('register');
@@ -25,20 +20,16 @@ export default function LoginPage() {
   // Form states
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
-  const [showLinkMobile, setShowLinkMobile] = useState(false);
-  const [linkMobile, setLinkMobile] = useState('');
 
   // Field error states
   const [nameError, setNameError] = useState('');
   const [emailError, setEmailError] = useState('');
-  const [linkMobileError, setLinkMobileError] = useState('');
   const [generalError, setGeneralError] = useState('');
   const [loading, setLoading] = useState(false);
 
   const resetErrors = () => {
     setNameError('');
     setEmailError('');
-    setLinkMobileError('');
     setGeneralError('');
   };
 
@@ -53,7 +44,6 @@ export default function LoginPage() {
 
     const cleanName = name.trim();
     const cleanEmail = email.trim().toLowerCase();
-    const cleanLinkMobile = linkMobile.trim();
 
     let hasError = false;
 
@@ -72,21 +62,13 @@ export default function LoginPage() {
       hasError = true;
     }
 
-    if (showLinkMobile && cleanLinkMobile) {
-      if (!isValidIndianMobile(cleanLinkMobile)) {
-        setLinkMobileError('Please enter a valid 10-digit Indian phone number (e.g. 9876543210)');
-        hasError = true;
-      }
-    }
-
     if (hasError) return;
 
     setLoading(true);
     try {
       const response = await authService.sendEmailOtp(cleanEmail, {
         name: cleanName || undefined,
-        isRegistration: activeTab === 'register',
-        linkMobile: showLinkMobile && cleanLinkMobile ? cleanLinkMobile : undefined
+        isRegistration: activeTab === 'register'
       });
 
       if (typeof window !== 'undefined') {
@@ -94,8 +76,7 @@ export default function LoginPage() {
           'pending_registration',
           JSON.stringify({
             name: cleanName,
-            email: cleanEmail,
-            linkMobile: showLinkMobile && cleanLinkMobile ? cleanLinkMobile : undefined
+            email: cleanEmail
           })
         );
       }
@@ -127,16 +108,16 @@ export default function LoginPage() {
               : 'Sign in to manage your celebrations & invitations'}
           </CardDescription>
 
-          {/* DLT Telecom Temporary Notice Banner */}
-          <div className="mt-3.5 p-2.5 rounded-xl bg-amber-50/80 border border-amber-200/90 text-left flex items-start gap-2.5">
-            <Info className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
-            <div className="text-[11px] text-amber-900 leading-relaxed">
-              <span className="font-semibold text-amber-950">Email Verification Active:</span> Mobile OTP is temporarily unavailable pending telecom DLT registration. All registration and sign-ins use secure <strong>Email OTP</strong>.
+          {/* Email Authentication Pill */}
+          <div className="mt-3.5 p-1 bg-surface-warm/80 rounded-xl border border-surface-border/60 flex items-center justify-center">
+            <div className="w-full py-2 px-3 rounded-lg bg-white border border-brand-200/80 shadow-xs flex items-center justify-center gap-2 text-xs font-semibold text-brand-700">
+              <Mail className="w-4 h-4 text-brand-600" />
+              <span>Continue with Email</span>
             </div>
           </div>
 
-          {/* Action Tabs: Register vs Sign In */}
-          <div className="mt-3.5 p-0.5 bg-surface-warm/80 rounded-lg grid grid-cols-2 text-xs font-medium text-charcoal-500 border border-surface-border/60">
+          {/* Action Tabs: Create Account vs Sign In */}
+          <div className="mt-3 p-0.5 bg-surface-warm/80 rounded-lg grid grid-cols-2 text-xs font-medium text-charcoal-500 border border-surface-border/60">
             <button
               type="button"
               onClick={() => handleTabSwitch('register')}
@@ -206,58 +187,10 @@ export default function LoginPage() {
               autoFocus={activeTab === 'login'}
             />
 
-            {/* Optional Phone-Only Account Migration / Linking Accordion */}
-            <div className="pt-1">
-              {!showLinkMobile ? (
-                <button
-                  type="button"
-                  onClick={() => setShowLinkMobile(true)}
-                  className="text-[11px] text-brand-600 hover:text-brand-800 font-medium cursor-pointer flex items-center gap-1"
-                >
-                  <PhoneCall className="w-3 h-3" />
-                  <span>Previously registered with a mobile number? Link your account</span>
-                </button>
-              ) : (
-                <div className="p-3 bg-surface-warm/60 border border-surface-border rounded-xl space-y-2 text-xs">
-                  <div className="flex items-center justify-between">
-                    <span className="font-semibold text-charcoal-800 flex items-center gap-1">
-                      <PhoneCall className="w-3.5 h-3.5 text-brand-600" />
-                      Link Existing Phone Account
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setShowLinkMobile(false);
-                        setLinkMobile('');
-                        setLinkMobileError('');
-                      }}
-                      className="text-[10px] text-charcoal-400 hover:text-charcoal-700 underline cursor-pointer"
-                    >
-                      Hide
-                    </button>
-                  </div>
-                  <p className="text-[11px] text-charcoal-500 leading-snug">
-                    Enter the phone number you previously signed up with. We will securely link your celebrations and subscription to your verified email.
-                  </p>
-                  <Input
-                    label="Previous Mobile Number"
-                    type="tel"
-                    placeholder="e.g. 9876543210"
-                    value={linkMobile}
-                    onChange={(e) => {
-                      setLinkMobile(e.target.value);
-                      if (linkMobileError) setLinkMobileError('');
-                    }}
-                    error={linkMobileError}
-                  />
-                </div>
-              )}
-            </div>
-
             <Button type="submit" className="w-full mt-2" size="md" isLoading={loading}>
               <Mail className="w-4 h-4 mr-2" />
               <span>
-                {activeTab === 'register' ? 'Register with Email' : 'Send Email Verification Code'}
+                {activeTab === 'register' ? 'Register with Email' : 'Send Verification Code'}
               </span>
               <ArrowRight className="w-4 h-4 ml-2" />
             </Button>
