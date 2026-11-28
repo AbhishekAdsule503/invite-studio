@@ -2,49 +2,44 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Phone, ArrowRight, ShieldCheck, Mail, Sparkles, CheckCircle2 } from 'lucide-react';
+import { Mail, ArrowRight, ShieldCheck, Sparkles, PhoneCall, AlertCircle, Info } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/Card';
 import { cn } from '@/lib/utils';
 import { authService } from '@/services/auth.service';
 
+function isValidEmail(val: string): boolean {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val.trim());
+}
+
 function isValidIndianMobile(val: string): boolean {
   const cleaned = val.replace(/[\s-]/g, '');
   return /^(?:\+91|91|0)?[6-9]\d{9}$/.test(cleaned);
 }
 
-function isValidEmail(val: string): boolean {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val.trim());
-}
-
 export default function LoginPage() {
   const router = useRouter();
-  const [authMethod, setAuthMethod] = useState<'email' | 'mobile'>('email');
   const [activeTab, setActiveTab] = useState<'register' | 'login'>('register');
 
   // Form states
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
-  const [mobile, setMobile] = useState('');
+  const [showLinkMobile, setShowLinkMobile] = useState(false);
+  const [linkMobile, setLinkMobile] = useState('');
 
   // Field error states
   const [nameError, setNameError] = useState('');
   const [emailError, setEmailError] = useState('');
-  const [mobileError, setMobileError] = useState('');
+  const [linkMobileError, setLinkMobileError] = useState('');
   const [generalError, setGeneralError] = useState('');
   const [loading, setLoading] = useState(false);
 
   const resetErrors = () => {
     setNameError('');
     setEmailError('');
-    setMobileError('');
+    setLinkMobileError('');
     setGeneralError('');
-  };
-
-  const handleMethodSwitch = (method: 'email' | 'mobile') => {
-    setAuthMethod(method);
-    resetErrors();
   };
 
   const handleTabSwitch = (tab: 'register' | 'login') => {
@@ -56,50 +51,30 @@ export default function LoginPage() {
     e.preventDefault();
     resetErrors();
 
-    const cleanMobile = mobile.trim();
     const cleanName = name.trim();
     const cleanEmail = email.trim().toLowerCase();
+    const cleanLinkMobile = linkMobile.trim();
 
     let hasError = false;
 
-    // Validation based on chosen method
-    if (authMethod === 'email') {
-      if (activeTab === 'register') {
-        if (!cleanName || cleanName.length < 2) {
-          setNameError('Full name must be at least 2 characters');
-          hasError = true;
-        }
-      }
-
-      if (!cleanEmail) {
-        setEmailError('Email address is required');
-        hasError = true;
-      } else if (!isValidEmail(cleanEmail)) {
-        setEmailError('Please enter a valid email address');
+    if (activeTab === 'register') {
+      if (!cleanName || cleanName.length < 2) {
+        setNameError('Full name must be at least 2 characters');
         hasError = true;
       }
-    } else {
-      // Mobile Method
-      if (activeTab === 'register') {
-        if (!cleanName || cleanName.length < 2) {
-          setNameError('Full name must be at least 2 characters');
-          hasError = true;
-        }
+    }
 
-        if (!cleanEmail) {
-          setEmailError('Email address is required');
-          hasError = true;
-        } else if (!isValidEmail(cleanEmail)) {
-          setEmailError('Please enter a valid email address');
-          hasError = true;
-        }
-      }
+    if (!cleanEmail) {
+      setEmailError('Email address is required');
+      hasError = true;
+    } else if (!isValidEmail(cleanEmail)) {
+      setEmailError('Please enter a valid email address');
+      hasError = true;
+    }
 
-      if (!cleanMobile) {
-        setMobileError('Mobile number is required');
-        hasError = true;
-      } else if (!isValidIndianMobile(cleanMobile)) {
-        setMobileError('Please enter a valid 10-digit Indian mobile number (e.g. 9876543210)');
+    if (showLinkMobile && cleanLinkMobile) {
+      if (!isValidIndianMobile(cleanLinkMobile)) {
+        setLinkMobileError('Please enter a valid 10-digit Indian phone number (e.g. 9876543210)');
         hasError = true;
       }
     }
@@ -108,48 +83,24 @@ export default function LoginPage() {
 
     setLoading(true);
     try {
-      if (authMethod === 'email') {
-        // OPTION 1: Email OTP Authentication (Brevo SMTP)
-        const response = await authService.sendEmailOtp(cleanEmail, {
-          name: cleanName || undefined,
-          isRegistration: activeTab === 'register'
-        });
+      const response = await authService.sendEmailOtp(cleanEmail, {
+        name: cleanName || undefined,
+        isRegistration: activeTab === 'register',
+        linkMobile: showLinkMobile && cleanLinkMobile ? cleanLinkMobile : undefined
+      });
 
-        if (typeof window !== 'undefined') {
-          sessionStorage.setItem(
-            'pending_registration',
-            JSON.stringify({
-              method: 'email',
-              name: cleanName,
-              email: cleanEmail
-            })
-          );
-        }
-
-        router.push(`/verify-otp?method=email&email=${encodeURIComponent(response.email || cleanEmail)}`);
-      } else {
-        // OPTION 2: Mobile OTP Authentication (Preserved 100% intact)
-        const response = await authService.sendOtp(cleanMobile, {
-          name: cleanName || undefined,
-          email: cleanEmail || undefined,
-          isRegistration: activeTab === 'register'
-        });
-
-        if (typeof window !== 'undefined') {
-          sessionStorage.setItem(
-            'pending_registration',
-            JSON.stringify({
-              method: 'mobile',
-              name: cleanName,
-              email: cleanEmail,
-              mobile: response.mobile || cleanMobile
-            })
-          );
-        }
-
-        const targetMobile = response.mobile || cleanMobile;
-        router.push(`/verify-otp?method=mobile&mobile=${encodeURIComponent(targetMobile)}`);
+      if (typeof window !== 'undefined') {
+        sessionStorage.setItem(
+          'pending_registration',
+          JSON.stringify({
+            name: cleanName,
+            email: cleanEmail,
+            linkMobile: showLinkMobile && cleanLinkMobile ? cleanLinkMobile : undefined
+          })
+        );
       }
+
+      router.push(`/verify-otp?email=${encodeURIComponent(response.email || cleanEmail)}`);
     } catch (err: unknown) {
       const errorMsg =
         (err as { response?: { data?: { error?: string } } })?.response?.data?.error ||
@@ -172,176 +123,141 @@ export default function LoginPage() {
           </CardTitle>
           <CardDescription className="text-xs text-charcoal-500">
             {activeTab === 'register'
-              ? 'Create your host account with 30 days free trial'
+              ? 'Create your host account and select your plan'
               : 'Sign in to manage your celebrations & invitations'}
           </CardDescription>
 
-          {/* TWO SEPARATE AUTHENTICATION OPTIONS */}
-          <div className="mt-4 p-1 bg-surface-warm rounded-xl grid grid-cols-2 gap-1 text-xs font-semibold text-charcoal-600">
-            <button
-              type="button"
-              onClick={() => handleMethodSwitch('email')}
-              className={cn(
-                'py-2 px-3 rounded-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer',
-                authMethod === 'email'
-                  ? 'bg-surface-card text-brand-700 shadow-xs font-bold border border-surface-border'
-                  : 'hover:text-charcoal-900'
-              )}
-            >
-              <Mail className="w-3.5 h-3.5" />
-              <span>Continue with Email</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => handleMethodSwitch('mobile')}
-              className={cn(
-                'py-2 px-3 rounded-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer',
-                authMethod === 'mobile'
-                  ? 'bg-surface-card text-brand-700 shadow-xs font-bold border border-surface-border'
-                  : 'hover:text-charcoal-900'
-              )}
-            >
-              <Phone className="w-3.5 h-3.5" />
-              <span>Continue with Mobile</span>
-            </button>
+          {/* DLT Telecom Temporary Notice Banner */}
+          <div className="mt-3.5 p-2.5 rounded-xl bg-amber-50/80 border border-amber-200/90 text-left flex items-start gap-2.5">
+            <Info className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+            <div className="text-[11px] text-amber-900 leading-relaxed">
+              <span className="font-semibold text-amber-950">Email Verification Active:</span> Mobile OTP is temporarily unavailable pending telecom DLT registration. All registration and sign-ins use secure <strong>Email OTP</strong>.
+            </div>
           </div>
 
           {/* Action Tabs: Register vs Sign In */}
-          <div className="mt-2.5 p-0.5 bg-surface-warm/60 rounded-lg grid grid-cols-2 text-xs font-medium text-charcoal-500">
+          <div className="mt-3.5 p-0.5 bg-surface-warm/80 rounded-lg grid grid-cols-2 text-xs font-medium text-charcoal-500 border border-surface-border/60">
             <button
               type="button"
               onClick={() => handleTabSwitch('register')}
               className={cn(
-                'py-1.5 rounded-md transition-all cursor-pointer',
+                'py-2 rounded-md transition-all cursor-pointer flex items-center justify-center gap-1.5',
                 activeTab === 'register'
                   ? 'bg-brand-600 text-white font-semibold shadow-xs'
                   : 'hover:text-charcoal-800'
               )}
             >
-              Create Account
+              <span>Create Account</span>
             </button>
             <button
               type="button"
               onClick={() => handleTabSwitch('login')}
               className={cn(
-                'py-1.5 rounded-md transition-all cursor-pointer',
+                'py-2 rounded-md transition-all cursor-pointer flex items-center justify-center gap-1.5',
                 activeTab === 'login'
                   ? 'bg-brand-600 text-white font-semibold shadow-xs'
                   : 'hover:text-charcoal-800'
               )}
             >
-              Sign In
+              <span>Sign In</span>
             </button>
           </div>
         </CardHeader>
 
         <CardContent className="pt-2">
           {generalError && (
-            <div className="mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 font-medium">
-              {generalError}
+            <div className="mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 font-medium flex items-start gap-2">
+              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+              <span>{generalError}</span>
             </div>
           )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
-            {/* OPTION 1: EMAIL REGISTRATION & LOGIN */}
-            {authMethod === 'email' ? (
-              <>
-                {activeTab === 'register' && (
-                  <Input
-                    label="Full Name"
-                    type="text"
-                    placeholder="e.g. Priya Sharma"
-                    value={name}
-                    onChange={(e) => {
-                      setName(e.target.value);
-                      if (nameError) setNameError('');
-                      if (generalError) setGeneralError('');
-                    }}
-                    error={nameError}
-                    autoComplete="name"
-                    autoFocus
-                  />
-                )}
-
-                <Input
-                  label={activeTab === 'register' ? 'Email Address' : 'Registered Email Address'}
-                  type="email"
-                  placeholder="priya@example.com"
-                  value={email}
-                  onChange={(e) => {
-                    setEmail(e.target.value);
-                    if (emailError) setEmailError('');
-                    if (generalError) setGeneralError('');
-                  }}
-                  error={emailError}
-                  helperText="We will send a 5-digit verification code to your email."
-                  autoComplete="email"
-                  autoFocus={activeTab === 'login'}
-                />
-              </>
-            ) : (
-              /* OPTION 2: MOBILE REGISTRATION & LOGIN (PRESERVED) */
-              <>
-                {activeTab === 'register' && (
-                  <>
-                    <Input
-                      label="Full Name"
-                      type="text"
-                      placeholder="e.g. Priya Sharma"
-                      value={name}
-                      onChange={(e) => {
-                        setName(e.target.value);
-                        if (nameError) setNameError('');
-                        if (generalError) setGeneralError('');
-                      }}
-                      error={nameError}
-                      autoComplete="name"
-                      autoFocus
-                    />
-
-                    <Input
-                      label="Email Address (Optional for mobile)"
-                      type="email"
-                      placeholder="priya@example.com"
-                      value={email}
-                      onChange={(e) => {
-                        setEmail(e.target.value);
-                        if (emailError) setEmailError('');
-                        if (generalError) setGeneralError('');
-                      }}
-                      error={emailError}
-                      autoComplete="email"
-                    />
-                  </>
-                )}
-
-                <Input
-                  label={activeTab === 'register' ? 'Mobile Number (India)' : 'Registered Mobile Number'}
-                  type="tel"
-                  placeholder="e.g. 9876543210"
-                  value={mobile}
-                  onChange={(e) => {
-                    setMobile(e.target.value);
-                    if (mobileError) setMobileError('');
-                    if (generalError) setGeneralError('');
-                  }}
-                  error={mobileError}
-                  helperText="We will send a 5-digit verification code. Demo code in dev: 12345"
-                  autoComplete="tel"
-                  autoFocus={activeTab === 'login'}
-                />
-              </>
+            {activeTab === 'register' && (
+              <Input
+                label="Full Name"
+                type="text"
+                placeholder="e.g. Priya Sharma"
+                value={name}
+                onChange={(e) => {
+                  setName(e.target.value);
+                  if (nameError) setNameError('');
+                  if (generalError) setGeneralError('');
+                }}
+                error={nameError}
+                autoComplete="name"
+                autoFocus
+              />
             )}
 
+            <Input
+              label={activeTab === 'register' ? 'Email Address' : 'Registered Email Address'}
+              type="email"
+              placeholder="priya@example.com"
+              value={email}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (emailError) setEmailError('');
+                if (generalError) setGeneralError('');
+              }}
+              error={emailError}
+              helperText="We will send a 5-digit verification code to your email."
+              autoComplete="email"
+              autoFocus={activeTab === 'login'}
+            />
+
+            {/* Optional Phone-Only Account Migration / Linking Accordion */}
+            <div className="pt-1">
+              {!showLinkMobile ? (
+                <button
+                  type="button"
+                  onClick={() => setShowLinkMobile(true)}
+                  className="text-[11px] text-brand-600 hover:text-brand-800 font-medium cursor-pointer flex items-center gap-1"
+                >
+                  <PhoneCall className="w-3 h-3" />
+                  <span>Previously registered with a mobile number? Link your account</span>
+                </button>
+              ) : (
+                <div className="p-3 bg-surface-warm/60 border border-surface-border rounded-xl space-y-2 text-xs">
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold text-charcoal-800 flex items-center gap-1">
+                      <PhoneCall className="w-3.5 h-3.5 text-brand-600" />
+                      Link Existing Phone Account
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowLinkMobile(false);
+                        setLinkMobile('');
+                        setLinkMobileError('');
+                      }}
+                      className="text-[10px] text-charcoal-400 hover:text-charcoal-700 underline cursor-pointer"
+                    >
+                      Hide
+                    </button>
+                  </div>
+                  <p className="text-[11px] text-charcoal-500 leading-snug">
+                    Enter the phone number you previously signed up with. We will securely link your celebrations and subscription to your verified email.
+                  </p>
+                  <Input
+                    label="Previous Mobile Number"
+                    type="tel"
+                    placeholder="e.g. 9876543210"
+                    value={linkMobile}
+                    onChange={(e) => {
+                      setLinkMobile(e.target.value);
+                      if (linkMobileError) setLinkMobileError('');
+                    }}
+                    error={linkMobileError}
+                  />
+                </div>
+              )}
+            </div>
+
             <Button type="submit" className="w-full mt-2" size="md" isLoading={loading}>
+              <Mail className="w-4 h-4 mr-2" />
               <span>
-                {authMethod === 'email'
-                  ? activeTab === 'register'
-                    ? 'Register with Email'
-                    : 'Send Email Code'
-                  : activeTab === 'register'
-                  ? 'Register with Mobile'
-                  : 'Send Mobile Code'}
+                {activeTab === 'register' ? 'Register with Email' : 'Send Email Verification Code'}
               </span>
               <ArrowRight className="w-4 h-4 ml-2" />
             </Button>

@@ -20,13 +20,11 @@ test('Guest & Event Management Integration Test Suite', async (t) => {
   await prisma.user.deleteMany({ where: { mobile: { in: [mobileA, mobileB] } } });
 
   // Prepare authenticated sessions for User A and User B
-  await authService.requestOtp(mobileA);
-  const authA = await authService.verifyOtpAndLogin(mobileA, '12345');
+  const authA = await authService.createTestSession(`guest_test_a_${Date.now()}@example.com`, { name: 'User A' });
   const tokenA = authA.accessToken;
   const userAId = authA.user.id;
 
-  await authService.requestOtp(mobileB);
-  const authB = await authService.verifyOtpAndLogin(mobileB, '12345');
+  const authB = await authService.createTestSession(`guest_test_b_${Date.now()}@example.com`, { name: 'User B' });
   const tokenB = authB.accessToken;
   const userBId = authB.user.id;
 

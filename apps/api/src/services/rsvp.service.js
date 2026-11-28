@@ -10,10 +10,10 @@ export class RsvpService {
    * Enforces deadline validation, duplicate prevention, and response privacy.
    *
    * @param {string} token - Cryptographically secure invitation token
-   * @param {Object} data - { status: 'IN' | 'OUT', companionCount?: number }
+   * @param {Object} data - { status: 'IN' | 'OUT', attendeeCount?: number, companionCount?: number }
    * @returns {Promise<Object>} Sanitized public confirmation
    */
-  async submitPublicRsvp(token, { status, companionCount = 0 }) {
+  async submitPublicRsvp(token, { status, attendeeCount, companionCount }) {
     if (!token || typeof token !== 'string') {
       const err = new Error('Valid invitation link is required.');
       err.statusCode = 400;
@@ -60,21 +60,54 @@ export class RsvpService {
       throw err;
     }
 
-    // 3. Upsert RSVP response within a transaction to prevent race conditions & duplicates
-    const companions = status === RsvpStatus.IN ? Math.max(0, parseInt(companionCount, 10) || 0) : 0;
+    // 3. Resolve & validate attendeeCount and companionCount
+    let finalAttendees = 0;
+    let finalCompanions = 0;
 
+    if (status === RsvpStatus.IN) {
+      if (attendeeCount !== undefined && attendeeCount !== null) {
+        const parsed = Number(attendeeCount);
+        if (!Number.isInteger(parsed) || parsed < 1) {
+          const err = new Error('Attending guest count must be a valid positive integer (minimum 1).');
+          err.statusCode = 400;
+          throw err;
+        }
+        finalAttendees = parsed;
+        finalCompanions = Math.max(0, parsed - 1);
+      } else if (companionCount !== undefined && companionCount !== null) {
+        const parsedComp = Number(companionCount);
+        if (!Number.isInteger(parsedComp) || parsedComp < 0) {
+          const err = new Error('Companion count must be a non-negative integer.');
+          err.statusCode = 400;
+          throw err;
+        }
+        finalCompanions = parsedComp;
+        finalAttendees = parsedComp + 1;
+      } else {
+        finalAttendees = 1;
+        finalCompanions = 0;
+      }
+    } else {
+      // For OUT (REJECT), attendee count is 0 and companion count is 0
+      finalAttendees = 0;
+      finalCompanions = 0;
+    }
+
+    // 4. Upsert RSVP response within a transaction to prevent race conditions & duplicates
     const response = await prisma.$transaction(async (tx) => {
       return tx.rsvpResponse.upsert({
         where: { invitationId: invitation.id },
         create: {
           invitationId: invitation.id,
           status,
-          companionCount: companions,
+          companionCount: finalCompanions,
+          attendeeCount: finalAttendees,
           respondedAt: now
         },
         update: {
           status,
-          companionCount: companions,
+          companionCount: finalCompanions,
+          attendeeCount: finalAttendees,
           respondedAt: now
         }
       });
@@ -84,10 +117,11 @@ export class RsvpService {
       success: true,
       status: response.status,
       companionCount: response.companionCount,
+      attendeeCount: response.attendeeCount,
       respondedAt: response.respondedAt,
       message:
         status === RsvpStatus.IN
-          ? 'Thank you! Your attendance has been warmly confirmed.'
+          ? `Thank you! Your attendance (${response.attendeeCount} ${response.attendeeCount === 1 ? 'guest' : 'guests'}) has been warmly confirmed.`
           : 'Thank you for letting us know! We have recorded that you will not be attending.'
     };
   }
@@ -118,8 +152,8 @@ export class RsvpService {
     ]);
     const totalInvited = Math.max(eventGuestCount, invitationCount);
 
-    // 3. Calculate Aggregate IN and OUT counts
-    const [totalIn, totalOut] = await Promise.all([
+    // 3. Calculate Aggregate IN and OUT counts, and SUM of attendees
+    const [acceptedResponses, rejectedResponses, attendeesSum] = await Promise.all([
       prisma.rsvpResponse.count({
         where: {
           invitation: { eventId },
@@ -131,21 +165,35 @@ export class RsvpService {
           invitation: { eventId },
           status: RsvpStatus.OUT
         }
+      }),
+      prisma.rsvpResponse.aggregate({
+        where: {
+          invitation: { eventId },
+          status: RsvpStatus.IN
+        },
+        _sum: {
+          attendeeCount: true
+        }
       })
     ]);
 
-    // 4. Calculate Not Responded: Total Invited - (Total IN + Total OUT)
-    const totalNotResponded = Math.max(0, totalInvited - (totalIn + totalOut));
+    const totalAttendingGuests = attendeesSum._sum?.attendeeCount || 0;
+    const pendingResponses = Math.max(0, totalInvited - (acceptedResponses + rejectedResponses));
 
-    // PRIVACY GUARANTEE: Never include guest IDs, names, invitation IDs, tokens, or timestamps
+    // PRIVACY GUARANTEE: Never include guest IDs, names, invitation IDs, tokens, or individual responses
     return {
       success: true,
       eventId: event.id,
       eventName: event.name,
       totalInvited,
-      totalIn,
-      totalOut,
-      totalNotResponded
+      totalIn: acceptedResponses,
+      totalOut: rejectedResponses,
+      totalNotResponded: pendingResponses,
+      acceptedResponses,
+      rejectedResponses,
+      pendingResponses,
+      totalAttendingGuests,
+      totalDeclinedInvitations: rejectedResponses
     };
   }
 
@@ -165,7 +213,7 @@ export class RsvpService {
 
     const totalInvited = Math.max(eventGuestsTotal, invitationsTotal);
 
-    const [totalIn, totalOut] = await Promise.all([
+    const [acceptedResponses, rejectedResponses, attendeesSum] = await Promise.all([
       prisma.rsvpResponse.count({
         where: {
           invitation: { event: { userId } },
@@ -177,19 +225,34 @@ export class RsvpService {
           invitation: { event: { userId } },
           status: RsvpStatus.OUT
         }
+      }),
+      prisma.rsvpResponse.aggregate({
+        where: {
+          invitation: { event: { userId } },
+          status: RsvpStatus.IN
+        },
+        _sum: {
+          attendeeCount: true
+        }
       })
     ]);
 
-    const totalNotResponded = Math.max(0, totalInvited - (totalIn + totalOut));
+    const totalAttendingGuests = attendeesSum._sum?.attendeeCount || 0;
+    const pendingResponses = Math.max(0, totalInvited - (acceptedResponses + rejectedResponses));
 
     return {
       success: true,
       totalEvents,
       totalMyGuests,
       totalInvited,
-      totalIn,
-      totalOut,
-      totalNotResponded
+      totalIn: acceptedResponses,
+      totalOut: rejectedResponses,
+      totalNotResponded: pendingResponses,
+      acceptedResponses,
+      rejectedResponses,
+      pendingResponses,
+      totalAttendingGuests,
+      totalDeclinedInvitations: rejectedResponses
     };
   }
 }

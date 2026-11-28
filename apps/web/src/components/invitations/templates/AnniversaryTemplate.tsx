@@ -50,12 +50,20 @@ export function AnniversaryTemplate({
   rsvpFeedback,
   rsvpError,
   companionCount,
+  attendeeCount,
   setCompanionCount,
+  setAttendeeCount,
   onRsvp,
   onChangeResponse
 }: InvitationTemplateProps) {
   const [selectedChoice, setSelectedChoice] = useState<'IN' | 'OUT'>(rsvpStatus || 'IN');
   const [shareCopied, setShareCopied] = useState(false);
+
+  const currentAttendees = attendeeCount && attendeeCount > 0
+    ? attendeeCount
+    : companionCount > 0
+    ? companionCount + 1
+    : 1;
 
   const titleInfo = parseAnniversaryTitle(invitation.eventName);
 
@@ -282,7 +290,7 @@ export function AnniversaryTemplate({
                   <p className="text-xs uppercase tracking-wider text-[#8e6e83] font-semibold">Your Recorded Response</p>
                   <p className="font-serif text-lg font-bold text-[#4a2e3a] mt-0.5">
                     {rsvpStatus === 'IN'
-                      ? `Attending with joy · ${companionCount + 1} guest${companionCount > 0 ? 's' : ''}`
+                      ? `Attending with joy · ${currentAttendees} guest${currentAttendees > 1 ? 's' : ''}`
                       : 'Sending blessings from afar'}
                   </p>
                 </div>
@@ -300,7 +308,7 @@ export function AnniversaryTemplate({
               <p className="text-xs sm:text-sm text-[#8e6e83] leading-relaxed">
                 {rsvpFeedback ||
                   (rsvpStatus === 'IN'
-                    ? `Thank you, ${invitation.guestName}! Your attendance for ${companionCount + 1} guest(s) is recorded.`
+                    ? `Thank you, ${invitation.guestName}! Your attendance for ${currentAttendees} guest(s) is recorded.`
                     : `Thank you, ${invitation.guestName}. We have recorded your warm blessings.`)}
               </p>
               <div className="pt-2">
@@ -329,15 +337,15 @@ export function AnniversaryTemplate({
                   style={
                     selectedChoice === 'IN'
                       ? {
-                          background: 'linear-gradient(135deg, #e8a798, #c48a7a)',
-                          color: '#fff',
-                          boxShadow: '0 4px 14px rgba(196, 138, 122, 0.4)'
-                        }
+                        background: 'linear-gradient(135deg, #e8a798, #c48a7a)',
+                        color: '#fff',
+                        boxShadow: '0 4px 14px rgba(196, 138, 122, 0.4)'
+                      }
                       : {
-                          border: '1px solid #ead0c8',
-                          color: '#8e6e83',
-                          background: '#fff'
-                        }
+                        border: '1px solid #ead0c8',
+                        color: '#8e6e83',
+                        background: '#fff'
+                      }
                   }
                 >
                   <CheckCircle2 className="w-4 h-4" />
@@ -351,15 +359,15 @@ export function AnniversaryTemplate({
                   style={
                     selectedChoice === 'OUT'
                       ? {
-                          background: '#4a2e3a',
-                          color: '#fff9f6',
-                          boxShadow: '0 4px 14px rgba(74, 46, 58, 0.3)'
-                        }
+                        background: '#4a2e3a',
+                        color: '#fff9f6',
+                        boxShadow: '0 4px 14px rgba(74, 46, 58, 0.3)'
+                      }
                       : {
-                          border: '1px solid #ead0c8',
-                          color: '#8e6e83',
-                          background: '#fff'
-                        }
+                        border: '1px solid #ead0c8',
+                        color: '#8e6e83',
+                        background: '#fff'
+                      }
                   }
                 >
                   <XCircle className="w-4 h-4" />
@@ -367,26 +375,30 @@ export function AnniversaryTemplate({
                 </button>
               </div>
 
-              {/* Companion Count Selector (when attending) */}
+              {/* Attendee Count Selector (when attending) */}
               {selectedChoice === 'IN' && (
                 <div
                   className="p-3.5 rounded-2xl max-w-xs mx-auto text-left space-y-1.5"
                   style={{ background: '#fff9f6', border: '1px solid #f0d6d0' }}
                 >
                   <label htmlFor="anniversary-companion-select" className="text-xs font-semibold text-[#4a2e3a] block">
-                    Total guests attending with you:
+                    How many people will attend (including yourself)?
                   </label>
                   <select
                     id="anniversary-companion-select"
-                    value={companionCount}
-                    onChange={(e) => setCompanionCount(Number(e.target.value))}
+                    value={currentAttendees}
+                    onChange={(e) => {
+                      const val = Math.max(1, Number(e.target.value));
+                      if (setAttendeeCount) setAttendeeCount(val);
+                      setCompanionCount(val - 1);
+                    }}
                     className="w-full bg-white border border-[#ead0c8] rounded-xl px-3 py-1.5 text-sm text-[#4a2e3a] focus:outline-hidden focus:ring-2 focus:ring-[#c48a7a]"
                   >
-                    <option value={0}>1 Guest (Just {invitation.guestName})</option>
-                    <option value={1}>2 Guests ({invitation.guestName} + 1)</option>
-                    <option value={2}>3 Guests ({invitation.guestName} + 2)</option>
-                    <option value={3}>4 Guests ({invitation.guestName} + 3)</option>
-                    <option value={4}>5 Guests ({invitation.guestName} + 4)</option>
+                    <option value={1}>1 Guest (Just {invitation.guestName})</option>
+                    <option value={2}>2 Guests ({invitation.guestName} + 1)</option>
+                    <option value={3}>3 Guests ({invitation.guestName} + 2)</option>
+                    <option value={4}>4 Guests ({invitation.guestName} + 3)</option>
+                    <option value={5}>5 Guests ({invitation.guestName} + 4)</option>
                   </select>
                 </div>
               )}
@@ -396,7 +408,7 @@ export function AnniversaryTemplate({
                 <button
                   type="button"
                   disabled={submittingRsvp}
-                  onClick={() => onRsvp(selectedChoice, selectedChoice === 'IN' ? companionCount : 0)}
+                  onClick={() => onRsvp(selectedChoice, selectedChoice === 'IN' ? currentAttendees : 0)}
                   className="mt-1 text-sm font-semibold underline underline-offset-4 disabled:opacity-50 cursor-pointer hover:opacity-80 transition-opacity inline-flex items-center gap-1.5"
                   style={{ color: '#4a2e3a' }}
                 >

@@ -8,6 +8,11 @@ export interface EventRsvpSummary {
   totalIn: number;
   totalOut: number;
   totalNotResponded: number;
+  acceptedResponses?: number;
+  rejectedResponses?: number;
+  pendingResponses?: number;
+  totalAttendingGuests?: number;
+  totalDeclinedInvitations?: number;
 }
 
 export interface OverallRsvpSummary {
@@ -18,12 +23,18 @@ export interface OverallRsvpSummary {
   totalIn: number;
   totalOut: number;
   totalNotResponded: number;
+  acceptedResponses?: number;
+  rejectedResponses?: number;
+  pendingResponses?: number;
+  totalAttendingGuests?: number;
+  totalDeclinedInvitations?: number;
 }
 
 export interface PublicRsvpResult {
   success: boolean;
   status: 'IN' | 'OUT';
   companionCount: number;
+  attendeeCount?: number;
   respondedAt: string;
   message: string;
 }
@@ -34,7 +45,7 @@ export const rsvpService = {
    */
   async submitPublicRsvp(
     token: string,
-    data: { status: 'IN' | 'OUT'; companionCount?: number }
+    data: { status: 'IN' | 'OUT'; attendeeCount?: number; companionCount?: number }
   ): Promise<PublicRsvpResult> {
     const res = await apiClient.post<PublicRsvpResult>(`/invitations/public/${token}/rsvp`, data);
     return res.data;

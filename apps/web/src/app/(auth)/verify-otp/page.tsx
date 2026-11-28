@@ -3,7 +3,7 @@
 import React, { useState, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { KeyRound, CheckCircle2, ArrowLeft, Mail, Phone } from 'lucide-react';
+import { CheckCircle2, ArrowLeft, Mail, AlertCircle, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/Card';
@@ -13,22 +13,33 @@ import { useAuth } from '@/features/auth/AuthContext';
 function VerifyOtpContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const rawMethod = searchParams.get('method');
   const emailParam = searchParams.get('email') || '';
-  const mobileParam = searchParams.get('mobile') || '';
-
-  // Determine method: email vs mobile
-  const method = rawMethod === 'email' || (emailParam && !mobileParam) ? 'email' : 'mobile';
-  const target = method === 'email' ? emailParam : mobileParam;
 
   const { login } = useAuth();
 
+  const [email, setEmail] = useState(emailParam);
   const [otp, setOtp] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [resending, setResending] = useState(false);
   const [resendSuccess, setResendSuccess] = useState('');
   const [countdown, setCountdown] = useState(60);
+
+  useEffect(() => {
+    if (!email && typeof window !== 'undefined') {
+      const stored = sessionStorage.getItem('pending_registration');
+      if (stored) {
+        try {
+          const parsed = JSON.parse(stored);
+          if (parsed.email) {
+            setEmail(parsed.email);
+          }
+        } catch {
+          // ignore parse error
+        }
+      }
+    }
+  }, [email]);
 
   useEffect(() => {
     if (countdown > 0) {
@@ -46,18 +57,14 @@ function VerifyOtpContent() {
       return;
     }
 
-    if (!target) {
-      setError(
-        method === 'email'
-          ? 'Missing email address. Please return and enter your email.'
-          : 'Missing mobile number. Please return and enter your mobile number.'
-      );
+    if (!email) {
+      setError('Missing email address. Please return to the login page and re-enter your email.');
       return;
     }
 
     setLoading(true);
     try {
-      let regData: { name?: string; email?: string; mobile?: string } | null = null;
+      let regData: { name?: string; email?: string; linkMobile?: string } | null = null;
       if (typeof window !== 'undefined') {
         const stored = sessionStorage.getItem('pending_registration');
         if (stored) {
@@ -69,22 +76,10 @@ function VerifyOtpContent() {
         }
       }
 
-      let response;
-      if (method === 'email') {
-        // Verify Email OTP
-        response = await authService.verifyEmailOtp(
-          target,
-          otp,
-          regData ? { name: regData.name } : undefined
-        );
-      } else {
-        // Verify Mobile OTP (Preserved)
-        response = await authService.verifyOtp(
-          target,
-          otp,
-          regData ? { name: regData.name, email: regData.email } : undefined
-        );
-      }
+      const response = await authService.verifyEmailOtp(email, otp, {
+        name: regData?.name,
+        linkMobile: regData?.linkMobile
+      });
 
       if (typeof window !== 'undefined') {
         sessionStorage.removeItem('pending_registration');
@@ -109,12 +104,12 @@ function VerifyOtpContent() {
   };
 
   const handleResend = async () => {
-    if (countdown > 0 || resending || !target) return;
+    if (countdown > 0 || resending || !email) return;
     setError('');
     setResendSuccess('');
     setResending(true);
     try {
-      let regData: { name?: string } | null = null;
+      let regData: { name?: string; linkMobile?: string } | null = null;
       if (typeof window !== 'undefined') {
         const stored = sessionStorage.getItem('pending_registration');
         if (stored) {
@@ -126,17 +121,12 @@ function VerifyOtpContent() {
         }
       }
 
-      if (method === 'email') {
-        const res = await authService.sendEmailOtp(target, {
-          name: regData?.name
-        });
-        setCountdown(res.resendCooldownSeconds || 60);
-        setResendSuccess('A new verification code has been dispatched to your email.');
-      } else {
-        const res = await authService.sendOtp(target);
-        setCountdown(res.resendCooldownSeconds || 60);
-        setResendSuccess('A new verification code has been dispatched to your phone.');
-      }
+      const res = await authService.sendEmailOtp(email, {
+        name: regData?.name,
+        linkMobile: regData?.linkMobile
+      });
+      setCountdown(res.resendCooldownSeconds || 60);
+      setResendSuccess('A new 5-digit verification code has been dispatched to your email.');
     } catch (err: unknown) {
       const errorMsg =
         (err as { response?: { data?: { error?: string } } })?.response?.data?.error ||
@@ -148,22 +138,29 @@ function VerifyOtpContent() {
   };
 
   return (
-    <Card className="w-full max-w-md shadow-md border-surface-border bg-surface-card">
+    <Card className="w-full max-w-md shadow-lg border-surface-border bg-surface-card">
       <CardHeader className="text-center">
         <div className="mx-auto w-12 h-12 rounded-2xl bg-brand-50 border border-brand-200 flex items-center justify-center text-brand-600 mb-3 shadow-xs">
-          {method === 'email' ? <Mail className="w-6 h-6" /> : <Phone className="w-6 h-6" />}
+          <Mail className="w-6 h-6" />
         </div>
         <CardTitle className="text-2xl font-display font-bold text-charcoal-900">
-          {method === 'email' ? 'Verify Your Email' : 'Enter 5-Digit Code'}
+          Verify Your Email
         </CardTitle>
         <CardDescription className="text-xs text-charcoal-500">
-          We sent a verification code to{' '}
-          <span className="font-semibold text-charcoal-800 break-all">{target || (method === 'email' ? 'your email' : 'your phone')}</span>
-          {method === 'email' && <span className="block mt-0.5 text-charcoal-400">Valid for 5 minutes</span>}
+          We sent a 5-digit verification code to{' '}
+          <span className="font-semibold text-charcoal-800 break-all">{email || 'your email'}</span>
+          <span className="block mt-0.5 text-charcoal-400">Valid for 5 minutes. Check inbox or spam folder.</span>
         </CardDescription>
       </CardHeader>
 
       <CardContent>
+        {error && (
+          <div className="mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 font-medium flex items-start gap-2">
+            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+            <span>{error}</span>
+          </div>
+        )}
+
         <form onSubmit={handleVerify} className="space-y-4">
           <Input
             label="Verification Code (5 Digits)"
@@ -175,8 +172,8 @@ function VerifyOtpContent() {
               setOtp(e.target.value.replace(/\D/g, ''));
               if (error) setError('');
             }}
-            error={error}
-            helperText="Check your inbox (or spam) for the 5-digit verification code"
+            error={error ? ' ' : undefined}
+            helperText="Enter the 5-digit code delivered to your email"
             className="text-center text-2xl tracking-[0.35em] font-mono font-bold"
             autoFocus
           />
@@ -194,15 +191,16 @@ function VerifyOtpContent() {
         <div className="mt-6 pt-4 border-t border-surface-border flex items-center justify-between text-xs text-charcoal-500">
           <Link href="/login" className="flex items-center text-brand-600 hover:text-brand-800 font-medium cursor-pointer">
             <ArrowLeft className="w-3.5 h-3.5 mr-1" />
-            {method === 'email' ? 'Change Email' : 'Change Mobile'}
+            Change Email
           </Link>
 
           <button
             type="button"
             disabled={countdown > 0 || resending}
             onClick={handleResend}
-            className="text-charcoal-600 hover:text-charcoal-900 font-medium disabled:opacity-50 cursor-pointer"
+            className="text-charcoal-600 hover:text-charcoal-900 font-medium disabled:opacity-50 cursor-pointer flex items-center gap-1"
           >
+            {resending && <RefreshCw className="w-3 h-3 animate-spin" />}
             {countdown > 0 ? `Resend code in ${countdown}s` : resending ? 'Sending...' : 'Resend Code'}
           </button>
         </div>

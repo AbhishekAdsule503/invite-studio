@@ -80,7 +80,8 @@ export const sendOtpSchema = z.object({
 export const sendEmailOtpSchema = z.object({
   email: z.string().trim().email('Please enter a valid email address'),
   name: z.string().trim().min(2, 'Full name must be at least 2 characters').max(100).optional(),
-  isRegistration: z.union([z.boolean(), z.string()]).optional()
+  isRegistration: z.union([z.boolean(), z.string()]).optional(),
+  linkMobile: z.string().trim().optional().or(z.literal(''))
 });
 
 export const verifyOtpSchema = z.object({
@@ -93,7 +94,8 @@ export const verifyOtpSchema = z.object({
 export const verifyEmailOtpSchema = z.object({
   email: z.string().trim().email('Please enter a valid email address'),
   otp: z.string().length(5, 'OTP must be exactly 5 digits'),
-  name: z.string().trim().min(2, 'Full name must be at least 2 characters').max(100).optional()
+  name: z.string().trim().min(2, 'Full name must be at least 2 characters').max(100).optional(),
+  linkMobile: z.string().trim().optional().or(z.literal(''))
 });
 
 export const completeProfileSchema = z.object({
@@ -168,7 +170,18 @@ export const eventAddNewGuestSchema = z.object({
 
 export const rsvpSubmitSchema = z.object({
   status: z.enum([RsvpStatus.IN, RsvpStatus.OUT]),
-  companionCount: z.number().int().min(0).max(10).optional().default(0)
+  attendeeCount: z.number().int().min(1, 'Attendee count must be at least 1 when attending.').max(50).optional(),
+  companionCount: z.number().int().min(0).max(50).optional()
+}).refine((data) => {
+  if (data.status === RsvpStatus.IN) {
+    if (data.attendeeCount !== undefined && data.attendeeCount < 1) {
+      return false;
+    }
+  }
+  return true;
+}, {
+  message: 'Attendee count must be at least 1 when attending.',
+  path: ['attendeeCount']
 });
 
 // Zod schemas for Invitation Templates & Invitations (Phase 4)

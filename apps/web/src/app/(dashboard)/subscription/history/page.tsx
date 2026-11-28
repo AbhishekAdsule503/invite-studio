@@ -109,7 +109,7 @@ export default function SubscriptionHistoryPage() {
               <CreditCard className="w-8 h-8 mx-auto text-charcoal-400" />
               <p className="text-sm font-medium text-charcoal-700">No payment records found.</p>
               <p className="text-xs text-charcoal-400">
-                You are currently on a free trial or no payment transactions have been logged.
+                No payment transactions have been logged for this account.
               </p>
               <div className="pt-2">
                 <Link href="/subscription/plans">

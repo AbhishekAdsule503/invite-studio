@@ -54,13 +54,21 @@ export function WeddingTemplate({
   rsvpFeedback,
   rsvpError,
   companionCount,
+  attendeeCount,
   setCompanionCount,
+  setAttendeeCount,
   onRsvp,
   onChangeResponse
 }: InvitationTemplateProps) {
   // Local pending selection before confirming
   const [selectedChoice, setSelectedChoice] = useState<'IN' | 'OUT'>(rsvpStatus || 'IN');
   const [shareCopied, setShareCopied] = useState(false);
+
+  const currentAttendees = attendeeCount && attendeeCount > 0
+    ? attendeeCount
+    : companionCount > 0
+    ? companionCount + 1
+    : 1;
 
   const couple = parseCoupleNames(invitation.eventName);
 
@@ -427,7 +435,7 @@ export function WeddingTemplate({
               <p className="text-sm text-[#887a78] leading-relaxed max-w-md mx-auto">
                 {rsvpFeedback ||
                   (rsvpStatus === 'IN'
-                    ? `Thank you, ${invitation.guestName}! Your attendance with ${companionCount + 1} guest(s) has been privately confirmed for the host.`
+                    ? `Thank you, ${invitation.guestName}! Your attendance with ${currentAttendees} guest(s) has been privately confirmed for the host.`
                     : `Thank you, ${invitation.guestName}. We have noted that you will not be able to attend.`)}
               </p>
 
@@ -491,24 +499,31 @@ export function WeddingTemplate({
                 </button>
               </div>
 
-              {/* Companion Count Selector (when attending) */}
+              {/* Attendee Count Selector (when attending) */}
               {selectedChoice === 'IN' && (
                 <div className="p-4 rounded-xl bg-[#f8f3eb] border border-[#e9ded1] max-w-md mx-auto text-left space-y-2">
                   <label htmlFor="wedding-companion-select" className="text-xs font-semibold text-[#34232b] block">
-                    Total Guests Attending (including yourself):
+                    How many people will attend (including yourself)?
                   </label>
                   <div className="flex items-center gap-2">
                     <select
                       id="wedding-companion-select"
-                      value={companionCount}
-                      onChange={(e) => setCompanionCount(Number(e.target.value))}
+                      value={currentAttendees}
+                      onChange={(e) => {
+                        const val = Math.max(1, Number(e.target.value));
+                        if (setAttendeeCount) setAttendeeCount(val);
+                        setCompanionCount(val - 1);
+                      }}
                       className="w-full bg-[#fffdfc] border border-[#e9ded1] rounded-lg px-3 py-2 text-sm text-[#34232b] font-medium focus:outline-hidden focus:ring-2 focus:ring-[#d8b66e]"
                     >
-                      <option value={0}>1 Guest (Just {invitation.guestName})</option>
-                      <option value={1}>2 Guests ({invitation.guestName} + 1 companion)</option>
-                      <option value={2}>3 Guests ({invitation.guestName} + 2 companions)</option>
-                      <option value={3}>4 Guests ({invitation.guestName} + 3 companions)</option>
-                      <option value={4}>5 Guests ({invitation.guestName} + 4 companions)</option>
+                      <option value={1}>1 Guest (Just {invitation.guestName})</option>
+                      <option value={2}>2 Guests ({invitation.guestName} + 1)</option>
+                      <option value={3}>3 Guests ({invitation.guestName} + 2)</option>
+                      <option value={4}>4 Guests ({invitation.guestName} + 3)</option>
+                      <option value={5}>5 Guests ({invitation.guestName} + 4)</option>
+                      <option value={6}>6 Guests ({invitation.guestName} + 5)</option>
+                      <option value={7}>7 Guests ({invitation.guestName} + 6)</option>
+                      <option value={8}>8 Guests ({invitation.guestName} + 7)</option>
                     </select>
                   </div>
                 </div>
@@ -519,7 +534,7 @@ export function WeddingTemplate({
                 <button
                   type="button"
                   disabled={submittingRsvp}
-                  onClick={() => onRsvp(selectedChoice, selectedChoice === 'IN' ? companionCount : 0)}
+                  onClick={() => onRsvp(selectedChoice, selectedChoice === 'IN' ? currentAttendees : 0)}
                   className="rounded-full px-8 py-3.5 text-sm font-semibold bg-gradient-to-r from-[#d8b66e] via-[#c29c50] to-[#b8944f] text-[#401526] hover:brightness-105 shadow-md shadow-[#d8b66e]/30 disabled:opacity-60 transition-all cursor-pointer inline-flex items-center gap-2"
                 >
                   {submittingRsvp ? (

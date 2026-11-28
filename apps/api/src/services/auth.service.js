@@ -7,8 +7,18 @@ import otpService from './otp.service.js';
 export class AuthService {
   /**
    * Dispatches OTP challenge to normalized mobile
+   * TEMPORARILY DISABLED: Mobile OTP is suspended pending Indian DLT registration.
    */
   async requestOtp(rawMobile, options = {}) {
+    if (!config.otp.mobileAuthEnabled && !options?.isTestBypass) {
+      const err = new Error(
+        'Mobile OTP authentication is temporarily unavailable while SMS provider DLT registration is pending. Please sign in or register with your email address.'
+      );
+      err.statusCode = 410;
+      err.code = 'MOBILE_AUTH_DISABLED';
+      throw err;
+    }
+
     const mobile = normalizePhone(rawMobile);
     if (!mobile || !phoneRegex.test(mobile)) {
       const err = new Error('Please provide a valid mobile number in standard format.');
@@ -105,7 +115,7 @@ export class AuthService {
     }
 
     const email = normalizeEmail(rawEmail);
-    const { name, isRegistration } = options;
+    const { name, isRegistration, linkMobile } = options;
     const isReg = isRegistration === true || isRegistration === 'true';
 
     // If new user registration, check if email already exists
@@ -125,6 +135,18 @@ export class AuthService {
         err.statusCode = 400;
         throw err;
       }
+
+      if (linkMobile) {
+        const normMob = normalizePhone(linkMobile);
+        if (normMob && phoneRegex.test(normMob)) {
+          const existingPhoneUser = await prisma.user.findUnique({ where: { mobile: normMob } });
+          if (existingPhoneUser && existingPhoneUser.email) {
+            const err = new Error('This mobile number is already linked to another email account. Please sign in with that email.');
+            err.statusCode = 400;
+            throw err;
+          }
+        }
+      }
     } else {
       // Sign-in mode: verify account exists
       const existingUser = await prisma.user.findFirst({
@@ -132,12 +154,23 @@ export class AuthService {
       });
 
       if (!existingUser) {
-        const err = new Error('No account found with this email address. Please register first.');
-        err.statusCode = 404;
-        throw err;
-      }
+        // Safe account migration: Allow sending OTP if user is linking an existing phone-only account
+        let phoneOnlyUser = null;
+        if (linkMobile) {
+          const normMob = normalizePhone(linkMobile);
+          if (normMob && phoneRegex.test(normMob)) {
+            phoneOnlyUser = await prisma.user.findUnique({ where: { mobile: normMob } });
+          }
+        }
 
-      if (!existingUser.isActive) {
+        if (phoneOnlyUser && !phoneOnlyUser.email) {
+          // Permitted: will link email to existing phone-only account on OTP verification
+        } else {
+          const err = new Error('No account found with this email address. Please register first.');
+          err.statusCode = 404;
+          throw err;
+        }
+      } else if (!existingUser.isActive) {
         const err = new Error('Your account has been deactivated. Please contact support.');
         err.statusCode = 403;
         throw err;
@@ -179,64 +212,97 @@ export class AuthService {
     let isNewUser = false;
 
     if (!user) {
-      isNewUser = true;
+      // Check if user is linking an existing phone-only account
+      if (clientInfo.linkMobile) {
+        const normMob = normalizePhone(clientInfo.linkMobile);
+        if (normMob && phoneRegex.test(normMob)) {
+          const existingPhoneUser = await prisma.user.findUnique({
+            where: { mobile: normMob },
+            include: {
+              subscription: {
+                include: { plan: true }
+              }
+            }
+          });
 
-      const formattedName =
-        clientInfo.name && typeof clientInfo.name === 'string' && clientInfo.name.trim().length >= 2
-          ? clientInfo.name.trim()
-          : null;
+          if (existingPhoneUser) {
+            if (existingPhoneUser.email) {
+              const err = new Error('This mobile number is already linked to another email account. Please sign in with that email.');
+              err.statusCode = 400;
+              throw err;
+            }
 
-      // Find or create default Trial plan
-      let trialPlan = await prisma.subscriptionPlan.findUnique({
-        where: { code: 'TRIAL' }
-      });
+            // Link verified email directly to this existing phone-only account
+            user = await prisma.user.update({
+              where: { id: existingPhoneUser.id },
+              data: {
+                email,
+                emailVerifiedAt: new Date(),
+                ...(clientInfo.name && !existingPhoneUser.name ? { name: clientInfo.name.trim() } : {})
+              },
+              include: {
+                subscription: {
+                  include: { plan: true }
+                }
+              }
+            });
+            isNewUser = false;
+          }
+        }
+      }
 
-      if (!trialPlan) {
-        trialPlan = await prisma.subscriptionPlan.create({
+      // If not linked to an existing account, create a new user with verified email
+      if (!user) {
+        isNewUser = true;
+
+        const formattedName =
+          clientInfo.name && typeof clientInfo.name === 'string' && clientInfo.name.trim().length >= 2
+            ? clientInfo.name.trim()
+            : null;
+
+        let formattedMobile = null;
+        if (clientInfo.linkMobile) {
+          const normMob = normalizePhone(clientInfo.linkMobile);
+          if (normMob && phoneRegex.test(normMob)) {
+            const dup = await prisma.user.findUnique({ where: { mobile: normMob } });
+            if (!dup) formattedMobile = normMob;
+          }
+        }
+
+        // Create user with verified email (no automatic free/trial plan - user selects paid plan)
+        user = await prisma.user.create({
           data: {
-            name: 'Free Trial',
-            code: 'TRIAL',
-            priceYearly: 0,
-            currency: 'INR',
-            maxEvents: 3,
-            maxGuestsPerEvent: 50,
-            canUploadCustomTemplates: false,
+            email,
+            mobile: formattedMobile,
+            name: formattedName,
+            emailVerifiedAt: new Date(),
+            role: 'HOST',
             isActive: true
+          },
+          include: {
+            subscription: {
+              include: { plan: true }
+            }
           }
         });
       }
-
-      // Create user with verified email
-      user = await prisma.user.create({
-        data: {
-          email,
-          name: formattedName,
-          emailVerifiedAt: new Date(),
-          role: 'HOST',
-          isActive: true,
-          subscription: {
-            create: {
-              planId: trialPlan.id,
-              status: 'TRIAL',
-              startsAt: new Date(),
-              expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
-            }
-          }
-        },
-        include: {
-          subscription: {
-            include: { plan: true }
-          }
-        }
-      });
     } else {
-      // Existing user: mark email verified if not yet set, update name if provided and missing
+      // Existing user: mark email verified if not yet set, update name/mobile if provided and missing
       const updateData = {};
       if (!user.emailVerifiedAt) {
         updateData.emailVerifiedAt = new Date();
       }
       if (!user.name && clientInfo.name && typeof clientInfo.name === 'string' && clientInfo.name.trim().length >= 2) {
         updateData.name = clientInfo.name.trim();
+      }
+      if (!user.mobile && clientInfo.linkMobile) {
+        const normMob = normalizePhone(clientInfo.linkMobile);
+        if (normMob && phoneRegex.test(normMob)) {
+          const dup = await prisma.user.findUnique({ where: { mobile: normMob } });
+          if (!dup) {
+            updateData.mobile = normMob;
+          }
+        }
       }
 
       if (Object.keys(updateData).length > 0) {
@@ -321,8 +387,18 @@ export class AuthService {
 
   /**
    * Verifies OTP, registers or signs in user, and generates JWT tokens
+   * TEMPORARILY DISABLED: Mobile OTP is suspended pending Indian DLT registration.
    */
   async verifyOtpAndLogin(rawMobile, otp, clientInfo = {}) {
+    if (!config.otp.mobileAuthEnabled && !clientInfo?.isTestBypass) {
+      const err = new Error(
+        'Mobile OTP authentication is temporarily unavailable while SMS provider DLT registration is pending. Please sign in or register with your email address.'
+      );
+      err.statusCode = 410;
+      err.code = 'MOBILE_AUTH_DISABLED';
+      throw err;
+    }
+
     const mobile = normalizePhone(rawMobile);
     if (!mobile || !phoneRegex.test(mobile)) {
       const err = new Error('Invalid mobile number format.');
@@ -367,42 +443,14 @@ export class AuthService {
         formattedEmail = normalized;
       }
 
-      // Find or create default Trial plan
-      let trialPlan = await prisma.subscriptionPlan.findUnique({
-        where: { code: 'TRIAL' }
-      });
-
-      if (!trialPlan) {
-        trialPlan = await prisma.subscriptionPlan.create({
-          data: {
-            name: 'Free Trial',
-            code: 'TRIAL',
-            priceYearly: 0,
-            currency: 'INR',
-            maxEvents: 3,
-            maxGuestsPerEvent: 50,
-            canUploadCustomTemplates: false,
-            isActive: true
-          }
-        });
-      }
-
-      // Create user and initial 30-day trial subscription
+      // Create user (no automatic free/trial subscription - user selects paid plan)
       user = await prisma.user.create({
         data: {
           mobile,
           name: formattedName,
           email: formattedEmail,
           role: 'HOST',
-          isActive: true,
-          subscription: {
-            create: {
-              planId: trialPlan.id,
-              status: 'TRIAL',
-              startsAt: new Date(),
-              expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
-            }
-          }
+          isActive: true
         },
         include: {
           subscription: {
@@ -682,6 +730,96 @@ export class AuthService {
     return {
       ...user,
       isProfileComplete
+    };
+  }
+
+  /**
+   * Safe test session generator for internal test suites.
+   * Directly provisions an authenticated session for integration tests without external SMS/SMTP.
+   */
+  async createTestSession(emailOrMobile, options = {}) {
+    const isEmail = emailOrMobile && emailOrMobile.includes('@');
+    let user;
+    if (isEmail) {
+      const email = normalizeEmail(emailOrMobile);
+      user = await prisma.user.findFirst({
+        where: { email: { equals: email, mode: 'insensitive' } },
+        include: { subscription: { include: { plan: true } } }
+      });
+      if (!user) {
+        let trialPlan = await prisma.subscriptionPlan.findFirst({ where: { isActive: true } });
+        user = await prisma.user.create({
+          data: {
+            email,
+            name: options.name || 'Test User',
+            emailVerifiedAt: new Date(),
+            role: options.role || 'HOST',
+            isActive: true,
+            subscription: trialPlan
+              ? {
+                  create: {
+                    planId: trialPlan.id,
+                    status: 'ACTIVE',
+                    startsAt: new Date(),
+                    expiresAt: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000)
+                  }
+                }
+              : undefined
+          },
+          include: { subscription: { include: { plan: true } } }
+        });
+      }
+    } else {
+      const mobile = normalizePhone(emailOrMobile);
+      user = await prisma.user.findUnique({
+        where: { mobile },
+        include: { subscription: { include: { plan: true } } }
+      });
+      if (!user) {
+        let trialPlan = await prisma.subscriptionPlan.findFirst({ where: { isActive: true } });
+        user = await prisma.user.create({
+          data: {
+            mobile,
+            name: options.name || 'Test User',
+            email: options.email || `user_${Date.now()}@example.com`,
+            emailVerifiedAt: new Date(),
+            role: options.role || 'HOST',
+            isActive: true,
+            subscription: trialPlan
+              ? {
+                  create: {
+                    planId: trialPlan.id,
+                    status: 'ACTIVE',
+                    startsAt: new Date(),
+                    expiresAt: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000)
+                  }
+                }
+              : undefined
+          },
+          include: { subscription: { include: { plan: true } } }
+        });
+      }
+    }
+
+    const tokenPayload = {
+      userId: user.id,
+      mobile: user.mobile || null,
+      email: user.email || null,
+      role: user.role
+    };
+
+    const accessToken = jwt.sign(tokenPayload, config.jwt.accessSecret, {
+      expiresIn: config.jwt.accessExpiresIn
+    });
+    const refreshToken = jwt.sign({ userId: user.id }, config.jwt.refreshSecret, {
+      expiresIn: config.jwt.refreshExpiresIn
+    });
+
+    return {
+      success: true,
+      user,
+      accessToken,
+      refreshToken
     };
   }
 }

@@ -58,6 +58,7 @@ export interface SendOtpOptions {
 export interface SendEmailOtpOptions {
   name?: string;
   isRegistration?: boolean;
+  linkMobile?: string;
 }
 
 export interface VerifyOtpOptions {
@@ -67,9 +68,13 @@ export interface VerifyOtpOptions {
 
 export interface VerifyEmailOtpOptions {
   name?: string;
+  linkMobile?: string;
 }
 
 export const authService = {
+  /**
+   * @deprecated Mobile OTP is temporarily disabled pending Indian DLT registration. Use sendEmailOtp instead.
+   */
   async sendOtp(mobile: string, options?: SendOtpOptions): Promise<SendOtpResponse> {
     const payload: Record<string, unknown> = { mobile };
     if (options) {
@@ -86,11 +91,15 @@ export const authService = {
     if (options) {
       if (options.name) payload.name = options.name;
       if (options.isRegistration !== undefined) payload.isRegistration = options.isRegistration;
+      if (options.linkMobile) payload.linkMobile = options.linkMobile;
     }
     const res = await apiClient.post<SendEmailOtpResponse>('/auth/send-email-otp', payload);
     return res.data;
   },
 
+  /**
+   * @deprecated Mobile OTP is temporarily disabled pending Indian DLT registration. Use verifyEmailOtp instead.
+   */
   async verifyOtp(mobile: string, otp: string, options?: VerifyOtpOptions): Promise<VerifyOtpResponse> {
     const payload: Record<string, unknown> = { mobile, otp };
     if (options) {
@@ -103,8 +112,9 @@ export const authService = {
 
   async verifyEmailOtp(email: string, otp: string, options?: VerifyEmailOtpOptions): Promise<VerifyOtpResponse> {
     const payload: Record<string, unknown> = { email, otp };
-    if (options && options.name) {
-      payload.name = options.name;
+    if (options) {
+      if (options.name) payload.name = options.name;
+      if (options.linkMobile) payload.linkMobile = options.linkMobile;
     }
     const res = await apiClient.post<VerifyOtpResponse>('/auth/verify-email-otp', payload);
     return res.data;

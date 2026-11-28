@@ -9,7 +9,9 @@ export interface InvitationTemplateProps {
   rsvpFeedback: string;
   rsvpError: string;
   companionCount: number;
+  attendeeCount?: number;
   setCompanionCount: (count: number) => void;
+  setAttendeeCount?: (count: number) => void;
   onRsvp: (choice: 'IN' | 'OUT', count?: number) => Promise<void>;
   onChangeResponse: () => void;
 }

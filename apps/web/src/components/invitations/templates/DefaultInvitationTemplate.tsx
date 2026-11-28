@@ -25,10 +25,17 @@ export function DefaultInvitationTemplate({
   rsvpFeedback,
   rsvpError,
   companionCount,
+  attendeeCount,
   setCompanionCount,
+  setAttendeeCount,
   onRsvp,
   onChangeResponse
 }: InvitationTemplateProps) {
+  const currentAttendees = attendeeCount && attendeeCount > 0
+    ? attendeeCount
+    : companionCount > 0
+    ? companionCount + 1
+    : 1;
   const formattedDate = new Date(invitation.eventDate).toLocaleDateString('en-US', {
     weekday: 'long',
     year: 'numeric',
@@ -135,7 +142,7 @@ export function DefaultInvitationTemplate({
               <p className="text-charcoal-600">The deadline for this event was {formattedDeadline}. New responses are no longer accepted.</p>
               {rsvpStatus && (
                 <p className="font-semibold pt-1 text-brand-700">
-                  Your recorded response: {rsvpStatus === 'IN' ? `Attending (${companionCount + 1} guests)` : 'Not Attending'}
+                  Your recorded response: {rsvpStatus === 'IN' ? `Attending (${currentAttendees} guest${currentAttendees > 1 ? 's' : ''})` : 'Not Attending'}
                 </p>
               )}
             </div>
@@ -145,12 +152,12 @@ export function DefaultInvitationTemplate({
                 <CheckCircle2 className="w-6 h-6" />
               </div>
               <h3 className="font-display font-bold text-lg text-charcoal-900">
-                Response Recorded: {rsvpStatus === 'IN' ? 'Attending (IN)' : 'Not Attending (OUT)'}
+                Response Recorded: {rsvpStatus === 'IN' ? `Attending (${currentAttendees} ${currentAttendees === 1 ? 'guest' : 'guests'})` : 'Not Attending (OUT)'}
               </h3>
               <p className="text-xs text-charcoal-600 leading-relaxed">
                 {rsvpFeedback ||
                   (rsvpStatus === 'IN'
-                    ? `Thank you, ${invitation.guestName}! Your attendance has been confirmed.`
+                    ? `Thank you, ${invitation.guestName}! Your attendance for ${currentAttendees} guest(s) has been confirmed.`
                     : `Thank you, ${invitation.guestName}. We have recorded that you cannot make it.`)}
               </p>
               <Button
@@ -173,30 +180,54 @@ export function DefaultInvitationTemplate({
                 </p>
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
-                <Button
-                  variant="primary"
-                  size="lg"
-                  onClick={() => onRsvp('IN', companionCount)}
-                  isLoading={submittingRsvp && rsvpStatus === 'IN'}
-                  disabled={submittingRsvp}
-                  className="bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/20 py-4 font-semibold text-white"
-                >
-                  <CheckCircle2 className="w-5 h-5 mr-2" />
-                  <span>Accept (IN)</span>
-                </Button>
+              <div className="space-y-4 max-w-sm mx-auto">
+                <div className="text-left bg-surface-warm p-3 rounded-xl border border-surface-border">
+                  <label htmlFor="default-attendee-select" className="text-xs font-semibold text-charcoal-800 block mb-1">
+                    How many people will attend (including yourself)?
+                  </label>
+                  <select
+                    id="default-attendee-select"
+                    value={currentAttendees}
+                    onChange={(e) => {
+                      const val = Math.max(1, Number(e.target.value));
+                      if (setAttendeeCount) setAttendeeCount(val);
+                      setCompanionCount(val - 1);
+                    }}
+                    className="w-full bg-white border border-surface-border rounded-lg px-2.5 py-1.5 text-xs text-charcoal-900 focus:outline-hidden focus:ring-2 focus:ring-brand-500"
+                  >
+                    <option value={1}>1 Person (Just {invitation.guestName})</option>
+                    <option value={2}>2 People ({invitation.guestName} + 1)</option>
+                    <option value={3}>3 People ({invitation.guestName} + 2)</option>
+                    <option value={4}>4 People ({invitation.guestName} + 3)</option>
+                    <option value={5}>5 People ({invitation.guestName} + 4)</option>
+                  </select>
+                </div>
 
-                <Button
-                  variant="outline"
-                  size="lg"
-                  onClick={() => onRsvp('OUT', 0)}
-                  isLoading={submittingRsvp && rsvpStatus === 'OUT'}
-                  disabled={submittingRsvp}
-                  className="py-4 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-300 font-semibold"
-                >
-                  <XCircle className="w-5 h-5 mr-2" />
-                  <span>Decline (OUT)</span>
-                </Button>
+                <div className="grid grid-cols-2 gap-3">
+                  <Button
+                    variant="primary"
+                    size="lg"
+                    onClick={() => onRsvp('IN', currentAttendees)}
+                    isLoading={submittingRsvp && rsvpStatus === 'IN'}
+                    disabled={submittingRsvp}
+                    className="bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/20 py-3.5 font-semibold text-white"
+                  >
+                    <CheckCircle2 className="w-4 h-4 mr-1.5" />
+                    <span>Accept (IN)</span>
+                  </Button>
+
+                  <Button
+                    variant="outline"
+                    size="lg"
+                    onClick={() => onRsvp('OUT', 0)}
+                    isLoading={submittingRsvp && rsvpStatus === 'OUT'}
+                    disabled={submittingRsvp}
+                    className="py-3.5 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-300 font-semibold"
+                  >
+                    <XCircle className="w-4 h-4 mr-1.5" />
+                    <span>Decline (OUT)</span>
+                  </Button>
+                </div>
               </div>
             </div>
           )}

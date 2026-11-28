@@ -57,9 +57,9 @@ export default function SubscriptionPlansPage() {
           subscriptionService.getPlans()
         ]);
         setCurrentSub(subRes);
-        // Exclude trial or legacy plans from public checkout catalog
+        // Exclude trial, free, or legacy plans from public checkout catalog (only 3 paid plans)
         const paidActivePlans = plansRes.plans.filter(
-          (p) => !p.isLegacy && p.isActive !== false && p.code !== 'TRIAL'
+          (p) => !p.isLegacy && p.isActive !== false && p.code !== 'TRIAL' && p.code !== 'FREE'
         );
         setPlans(paidActivePlans);
         setGateway(plansRes.gateway);
@@ -407,21 +407,21 @@ export default function SubscriptionPlansPage() {
                 {/* Key Limits highlight */}
                 <div className="mt-5 p-3 rounded-2xl bg-surface-warm/70 space-y-1.5 text-xs text-charcoal-700">
                   <div className="flex justify-between">
-                    <span className="text-charcoal-500">Max Events:</span>
-                    <strong className="text-charcoal-900">{p.maxEvents} events</strong>
+                    <span className="text-charcoal-500">Saved Contacts:</span>
+                    <strong className="text-charcoal-900">{p.maxContacts || p.maxPermanentGuests} contacts</strong>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-charcoal-500">Campaigns / Month:</span>
+                    <strong className="text-charcoal-900">{p.maxCampaignsPerMonth || p.maxEvents} campaigns / mo</strong>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-charcoal-500">Guests / Event:</span>
                     <strong className="text-charcoal-900">{p.maxGuestsPerEvent} guests</strong>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-charcoal-500">Saved Address Book:</span>
-                    <strong className="text-charcoal-900">{p.maxPermanentGuests} contacts</strong>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-charcoal-500">Custom Invitations:</span>
-                    <strong className={p.canUploadCustomTemplates ? 'text-emerald-700' : 'text-charcoal-500'}>
-                      {p.canUploadCustomTemplates ? 'Allowed' : 'System templates'}
+                    <span className="text-charcoal-500">Automated WhatsApp:</span>
+                    <strong className={(p.maxAutomatedWhatsApp || 0) > 0 ? 'text-brand-600 font-semibold' : 'text-charcoal-500'}>
+                      {(p.maxAutomatedWhatsApp || 0) > 0 ? `${p.maxAutomatedWhatsApp} msgs / mo` : '0 msgs / mo'}
                     </strong>
                   </div>
                 </div>

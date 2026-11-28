@@ -110,25 +110,26 @@ export default function SubscriptionOverviewPage() {
     );
   }
 
-  const { plan, usage } = data;
+  const plan = data.plan;
+  const usage = data.usage;
   const isGrace = data.inGracePeriod;
   const isExpired = data.isExpired;
   const isMonthly = data.billingCycle === 'MONTHLY';
-  const isFree = plan.code === 'FREE' || (plan.priceMonthly === 0 && plan.priceYearly === 0);
+  const hasPaidPlan = Boolean(plan && plan.code !== 'FREE' && plan.code !== 'TRIAL' && ((plan.priceMonthly ?? 0) > 0 || (plan.priceYearly ?? 0) > 0));
 
-  const displayPrice = isFree
+  const displayPrice = !hasPaidPlan || !plan
     ? '₹0'
     : isMonthly
-    ? plan.priceMonthly === 0
+    ? (plan.priceMonthly ?? 0) === 0
       ? '₹0'
-      : `₹${((plan.priceMonthly || 0) / 100).toLocaleString('en-IN')}`
-    : plan.priceYearly === 0
+      : `₹${(((plan.priceMonthly || 0)) / 100).toLocaleString('en-IN')}`
+    : (plan.priceYearly ?? 0) === 0
     ? '₹0'
-    : `₹${((plan.priceYearly || 0) / 100).toLocaleString('en-IN')}`;
+    : `₹${(((plan.priceYearly || 0)) / 100).toLocaleString('en-IN')}`;
 
-  const pricePeriod = isFree ? '/lifetime' : isMonthly ? '/month' : '/year';
-  const billingLabel = isFree
-    ? 'Complimentary'
+  const pricePeriod = !hasPaidPlan ? '' : isMonthly ? '/month' : '/year';
+  const billingLabel = !hasPaidPlan
+    ? 'Subscription Required'
     : isMonthly
     ? 'Monthly Price'
     : 'Annual Price';
@@ -144,7 +145,7 @@ export default function SubscriptionOverviewPage() {
             </span>
             <span className="text-charcoal-400">•</span>
             <span className="text-xs text-charcoal-600 font-medium">
-              {isFree ? 'Free Plan' : isMonthly ? 'Monthly Plan' : 'Annual Plan'}
+              {!hasPaidPlan ? 'No Active Plan' : isMonthly ? 'Monthly Plan' : 'Annual Plan'}
             </span>
           </div>
           <h1 className="font-display font-extrabold text-3xl text-charcoal-900 tracking-tight mt-1">
@@ -165,20 +166,44 @@ export default function SubscriptionOverviewPage() {
           <Link href="/subscription/plans">
             <Button variant="primary" size="sm" className="space-x-1.5 bg-brand-600 hover:bg-brand-700">
               <Sparkles className="w-4 h-4" />
-              <span>{isExpired ? 'Renew Plan' : 'Upgrade Plan'}</span>
+              <span>{!hasPaidPlan ? 'Select a Plan' : isExpired ? 'Renew Plan' : 'Upgrade Plan'}</span>
             </Button>
           </Link>
         </div>
       </div>
 
+      {/* Plan Activation Required Banner */}
+      {!hasPaidPlan && (
+        <div className="p-5 rounded-2xl bg-[#FFF9F2] border border-[#E9DED1] flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
+          <div className="flex items-start space-x-3">
+            <div className="w-10 h-10 rounded-xl bg-[#401526] text-[#D8B66E] flex items-center justify-center shrink-0 mt-0.5">
+              <Sparkles className="w-5 h-5" />
+            </div>
+            <div>
+              <h4 className="text-sm font-bold text-[#34232B]">
+                Choose a Plan to Activate Your Studio
+              </h4>
+              <p className="text-xs text-[#6E5E65] mt-0.5 max-w-2xl leading-relaxed">
+                An active subscription is required to launch invitation campaigns, save contacts, and send messages. Choose Personal (₹99/mo), Family (₹199/mo), or Family Plus (₹399/mo).
+              </p>
+            </div>
+          </div>
+          <Link href="/subscription/plans" className="shrink-0">
+            <Button size="sm" className="bg-[#401526] hover:bg-[#2D0A17] text-white text-xs px-5 py-2.5 h-auto rounded-full shadow-sm">
+              Explore Plans
+            </Button>
+          </Link>
+        </div>
+      )}
+
       {/* Expiry / Grace Period Warning Banner */}
-      {isExpired && (
+      {hasPaidPlan && isExpired && (
         <div className="p-4 rounded-2xl bg-red-50 border border-red-200 flex items-start space-x-3">
           <AlertTriangle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
           <div className="flex-1">
             <h4 className="text-sm font-bold text-red-900">Subscription Expired</h4>
             <p className="text-xs text-red-700 mt-0.5">
-              Your subscription expired on {new Date(data.expiresAt).toLocaleDateString()}. Creating new events, adding guests, or sending invitations is paused. All your past events, guest lists, and RSVP counts remain safe.
+              Your subscription expired on {data.expiresAt ? new Date(data.expiresAt).toLocaleDateString() : 'a previous date'}. Creating new events, adding guests, or sending invitations is paused. All your past events, guest lists, and RSVP counts remain safe.
             </p>
             <div className="mt-3">
               <Link href="/subscription/plans">
@@ -191,7 +216,7 @@ export default function SubscriptionOverviewPage() {
         </div>
       )}
 
-      {isGrace && !isExpired && (
+      {hasPaidPlan && isGrace && !isExpired && (
         <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 flex items-start space-x-3">
           <Clock className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
           <div className="flex-1">
@@ -221,16 +246,16 @@ export default function SubscriptionOverviewPage() {
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center text-[11px] font-semibold uppercase tracking-wider px-3 py-1 rounded-full border bg-emerald-500/15 text-emerald-300 border-emerald-500/30">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 mr-1.5 animate-pulse" />
-                {data.status === 'TRIAL' ? '30-Day Free Trial' : `${data.status} Membership`}
+                {!hasPaidPlan ? 'Plan Required' : data.status === 'TRIAL' ? 'Free Trial' : `${data.status} Membership`}
               </span>
 
-              {!isFree && (
+              {hasPaidPlan && (
                 <span className="inline-flex items-center text-[11px] font-semibold uppercase tracking-wider px-3 py-1 rounded-full border bg-[#D8B66E]/15 text-[#E5C378] border-[#D8B66E]/30">
                   {isMonthly ? 'Monthly Plan' : 'Annual Plan'}
                 </span>
               )}
 
-              {plan.isPopular && (
+              {plan?.isPopular && (
                 <span className="inline-flex items-center text-[11px] font-semibold tracking-wider px-3 py-1 rounded-full border bg-rose-500/20 text-rose-200 border-rose-500/30">
                   Most Popular
                 </span>
@@ -239,10 +264,10 @@ export default function SubscriptionOverviewPage() {
 
             <div>
               <h2 className="font-display font-black text-3xl sm:text-4xl !text-white tracking-tight drop-shadow-xs">
-                {plan.name}
+                {plan?.name || 'No Active Membership'}
               </h2>
               <p className="text-sm text-[#F4E7EB] mt-1.5 max-w-xl leading-relaxed">
-                {plan.description || 'Configurable celebration plan tailored for Indian family hosts.'}
+                {plan?.description || 'Select one of our three paid plans to start hosting unforgettable celebrations.'}
               </p>
             </div>
 
@@ -250,7 +275,7 @@ export default function SubscriptionOverviewPage() {
               <div className="flex items-center space-x-1.5 bg-black/25 px-3 py-1.5 rounded-xl border border-white/10">
                 <Calendar className="w-3.5 h-3.5 text-[#D8B66E]" />
                 <span>
-                  Expires: <strong className="!text-white">{new Date(data.expiresAt).toLocaleDateString()}</strong>
+                  Expires: <strong className="!text-white">{data.expiresAt ? new Date(data.expiresAt).toLocaleDateString() : 'Pending Activation'}</strong>
                 </span>
               </div>
               <div className="flex items-center space-x-1.5 bg-black/25 px-3 py-1.5 rounded-xl border border-white/10">
@@ -258,6 +283,8 @@ export default function SubscriptionOverviewPage() {
                 <span>
                   {data.daysRemaining > 0 ? (
                     <strong className="text-emerald-300 font-semibold">{data.daysRemaining} days remaining</strong>
+                  ) : !hasPaidPlan ? (
+                    <strong className="text-amber-300 font-semibold">Choose Plan</strong>
                   ) : (
                     <strong className="text-rose-400 font-semibold">Expired</strong>
                   )}
@@ -474,17 +501,23 @@ export default function SubscriptionOverviewPage() {
       {/* Plan Features Included */}
       <Card className="p-6">
         <h4 className="font-display font-bold text-lg text-charcoal-900 mb-4">
-          Features Included in {plan.name}
+          Features Included in {plan?.name || 'Studio Memberships'}
         </h4>
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5">
-          {plan.features.map((feat, idx) => (
-            <div key={idx} className="flex items-start space-x-2 text-xs text-charcoal-700">
-              <div className="w-4 h-4 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 mt-0.5">
-                <Check className="w-3 h-3" />
+          {plan?.features && plan.features.length > 0 ? (
+            plan.features.map((feat, idx) => (
+              <div key={idx} className="flex items-start space-x-2 text-xs text-charcoal-700">
+                <div className="w-4 h-4 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 mt-0.5">
+                  <Check className="w-3 h-3" />
+                </div>
+                <span>{feat}</span>
               </div>
-              <span>{feat}</span>
+            ))
+          ) : (
+            <div className="col-span-full py-2 text-xs text-charcoal-500">
+              No active subscription plan. <Link href="/subscription/plans" className="text-brand-600 font-semibold underline ml-1">Explore Plans</Link> to view all included features.
             </div>
-          ))}
+          )}
         </div>
 
         <div className="mt-6 pt-5 border-t border-surface-border flex flex-col sm:flex-row sm:items-center justify-between gap-4">

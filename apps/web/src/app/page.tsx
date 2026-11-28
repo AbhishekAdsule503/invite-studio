@@ -53,39 +53,14 @@ export default function LandingPage() {
       try {
         setLoadingPlans(true);
         const res = await subscriptionService.getPlans();
-        // Filter out legacy, inactive, and internal onboarding trial plans
+        // Filter out legacy, inactive, and free/trial plans (only 3 paid plans)
         const publicPlans = (res.plans || []).filter(
-          (p) => !p.isLegacy && p.isActive !== false && p.code !== 'TRIAL'
+          (p) => !p.isLegacy && p.isActive !== false && p.code !== 'TRIAL' && p.code !== 'FREE'
         );
         setPlans(publicPlans);
       } catch {
-        // Fallback to default approved tiers if backend connection is unavailable
+        // Fallback to approved 3 paid tiers if backend connection is unavailable
         setPlans([
-          {
-            id: 'fallback-free',
-            name: 'Free',
-            code: 'FREE',
-            priceYearly: 0,
-            priceMonthly: 0,
-            currency: 'INR',
-            hasMonthlyBilling: true,
-            hasYearlyBilling: false,
-            maxEvents: 2,
-            maxGuestsPerEvent: 50,
-            maxPermanentGuests: 100,
-            canUploadCustomTemplates: false,
-            canCustomInviteUpload: true,
-            tier: 0,
-            isPopular: false,
-            description: 'Essential tier for private family functions and intimate gatherings',
-            features: [
-              'Up to 100 Saved Contacts',
-              '2 Invitation Campaigns / month',
-              'Basic Invitation Templates (3 designs)',
-              'Manual WhatsApp 1-Click Sharing',
-              'Basic Contact Categories & Dashboard'
-            ]
-          },
           {
             id: 'fallback-personal',
             name: 'Personal',
@@ -95,21 +70,27 @@ export default function LandingPage() {
             currency: 'INR',
             hasMonthlyBilling: true,
             hasYearlyBilling: true,
-            maxEvents: 10,
-            maxGuestsPerEvent: 200,
-            maxPermanentGuests: 1000,
+            maxEvents: 2,
+            maxCampaignsPerMonth: 2,
+            maxGuestsPerEvent: 50,
+            maxPermanentGuests: 200,
+            maxContacts: 200,
+            maxAutomatedWhatsApp: 0,
+            maxWorkspaceMembers: 1,
             canUploadCustomTemplates: true,
             canCustomInviteUpload: true,
             tier: 1,
             isPopular: true,
-            description: 'Perfect for personal celebrations, birthdays & staying connected',
+            description: 'Ideal for intimate personal functions, single celebrations, and private guest lists.',
             features: [
-              'Up to 1,000 Saved Contacts',
-              '10 Invitation Campaigns / month',
-              'Premium Invitation Stationery (10 designs)',
-              'Birthday & Anniversary Reminders',
-              '100 Automated WhatsApp Messages / mo',
-              'Contact Export (CSV / Excel)'
+              'Up to 200 saved contacts',
+              '2 invitation campaigns per month',
+              '10 premium templates',
+              'Personalized invitation creation',
+              'Contact groups & relationship labels',
+              'Manual WhatsApp sharing',
+              'Contact export',
+              '0 automated WhatsApp messages'
             ]
           },
           {
@@ -121,21 +102,28 @@ export default function LandingPage() {
             currency: 'INR',
             hasMonthlyBilling: true,
             hasYearlyBilling: true,
-            maxEvents: 30,
-            maxGuestsPerEvent: 500,
-            maxPermanentGuests: 3000,
+            maxEvents: 5,
+            maxCampaignsPerMonth: 5,
+            maxGuestsPerEvent: 200,
+            maxPermanentGuests: 500,
+            maxContacts: 500,
+            maxAutomatedWhatsApp: 0,
+            maxWorkspaceMembers: 1,
             canUploadCustomTemplates: true,
             canCustomInviteUpload: true,
             tier: 2,
             isPopular: false,
-            description: 'Ideal for joint families planning weddings and festivals together',
+            description: 'Tailored for joint households, weddings, anniversaries, and multi-occasion hosts.',
             features: [
-              'Up to 3,000 Saved Contacts',
-              '30 Invitation Campaigns / month',
-              'Shared Family Access (2 Members)',
-              'Excel Bulk Contact Import & Export',
-              'Birthday, Anniversary & Festival Reminders',
-              '250 Automated WhatsApp Messages / mo'
+              'Up to 500 saved contacts',
+              '5 invitation campaigns per month',
+              'All Personal & premium templates',
+              'Family-wise contact categorisation',
+              'Birthday, anniversary & festival reminders',
+              'Advanced contact search & filtering',
+              'Contact import & export',
+              'Manual WhatsApp sharing',
+              '0 automated WhatsApp messages'
             ]
           },
           {
@@ -147,21 +135,29 @@ export default function LandingPage() {
             currency: 'INR',
             hasMonthlyBilling: true,
             hasYearlyBilling: true,
-            maxEvents: 75,
-            maxGuestsPerEvent: 2000,
-            maxPermanentGuests: 10000,
+            maxEvents: 8,
+            maxCampaignsPerMonth: 8,
+            maxGuestsPerEvent: 500,
+            maxPermanentGuests: 1000,
+            maxContacts: 1000,
+            maxAutomatedWhatsApp: 500,
+            maxWorkspaceMembers: 2,
             canUploadCustomTemplates: true,
             canCustomInviteUpload: true,
             tier: 3,
             isPopular: false,
-            description: 'The ultimate celebration atelier suite for grand families & VIP events',
+            description: 'The complete luxury suite for high-volume celebration hosts and multi-generation families.',
             features: [
-              'Up to 10,000 Saved Contacts',
-              '75 Invitation Campaigns / month',
-              'Shared Family Access (5 Members)',
-              'Custom Invitation Branding & Watermarks',
-              '500 Automated WhatsApp Messages / mo',
-              'Priority Concierge Support'
+              'Up to 1,000 saved contacts',
+              '8 invitation campaigns per month',
+              'All templates & exclusive designs',
+              'Advanced contact segmentation',
+              'Shared family access (max 2 members)',
+              'Advanced event management',
+              'Custom invitation branding',
+              '500 automated WhatsApp messages / month',
+              'Advanced reminders & search',
+              'Priority concierge support'
             ]
           }
         ]);
@@ -379,7 +375,7 @@ export default function LandingPage() {
                     type="button"
                     className="w-full sm:w-auto inline-flex items-center justify-center space-x-2 bg-[#D8B66E] hover:bg-[#E5C378] text-[#2E0B17] font-semibold text-sm px-7 py-3.5 rounded-full shadow-lg shadow-[#D8B66E]/20 transition-all hover:scale-[1.02] active:scale-[0.98] whitespace-nowrap"
                   >
-                    <span>Create Your Free Invitation</span>
+                    <span>Create Your Invitation</span>
                     <ArrowRight className="w-4 h-4 text-[#2E0B17]" />
                   </button>
                 </Link>
@@ -1478,21 +1474,21 @@ export default function LandingPage() {
                     {/* Quota Limits Highlights */}
                     <div className="mt-6 p-4 rounded-2xl bg-[#F8F3EB] space-y-2 text-xs text-[#57464E]">
                       <div className="flex justify-between">
-                        <span className="text-[#887A78]">Max Events:</span>
-                        <strong className="text-[#34232B]">{p.maxEvents} events</strong>
+                        <span className="text-[#887A78]">Saved Contacts:</span>
+                        <strong className="text-[#34232B]">{p.maxContacts || p.maxPermanentGuests} contacts</strong>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-[#887A78]">Campaigns / Month:</span>
+                        <strong className="text-[#34232B]">{p.maxCampaignsPerMonth || p.maxEvents} campaigns / mo</strong>
                       </div>
                       <div className="flex justify-between">
                         <span className="text-[#887A78]">Guests / Event:</span>
                         <strong className="text-[#34232B]">{p.maxGuestsPerEvent} guests</strong>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-[#887A78]">Saved Address Book:</span>
-                        <strong className="text-[#34232B]">{p.maxPermanentGuests} contacts</strong>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-[#887A78]">Custom Templates:</span>
-                        <strong className={p.canUploadCustomTemplates ? 'text-[#5C2032]' : 'text-[#887A78]'}>
-                          {p.canUploadCustomTemplates ? 'Studio Upload Enabled' : 'Universal Luxury'}
+                        <span className="text-[#887A78]">Automated WhatsApp:</span>
+                        <strong className={(p.maxAutomatedWhatsApp || 0) > 0 ? 'text-[#5C2032]' : 'text-[#887A78]'}>
+                          {(p.maxAutomatedWhatsApp || 0) > 0 ? `${p.maxAutomatedWhatsApp} msgs / mo` : '0 msgs / mo'}
                         </strong>
                       </div>
                     </div>

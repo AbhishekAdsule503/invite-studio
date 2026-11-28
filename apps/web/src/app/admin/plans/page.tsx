@@ -28,7 +28,7 @@ import { Badge } from '@/components/ui/Badge';
 import { adminService } from '@/services/admin.service';
 import { SubscriptionPlan } from '@/services/subscription.service';
 
-const DEFAULT_PLATFORM_CODES = ['BASIC', 'STANDARD', 'PREMIUM', 'TRIAL'];
+const DEFAULT_PLATFORM_CODES = ['PERSONAL', 'FAMILY', 'FAMILY_PLUS'];
 
 export default function AdminPlansPage() {
   const [plans, setPlans] = useState<SubscriptionPlan[]>([]);

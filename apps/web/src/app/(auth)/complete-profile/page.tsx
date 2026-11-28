@@ -102,15 +102,21 @@ export default function CompleteProfilePage() {
             Please tell us your name and email to finish setting up your INVITE STUDIO host account.
           </CardDescription>
 
-          {/* Verified Mobile Number Indicator */}
-          {user?.mobile && (
-            <div className="mt-3 flex items-center justify-center space-x-2">
+          {/* Verified Email & Phone Indicators */}
+          <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+            {user?.email && (
               <Badge variant="success" className="px-3 py-1 flex items-center space-x-1.5">
                 <CheckCircle2 className="w-3.5 h-3.5" />
-                <span>Verified: {user.mobile}</span>
+                <span>Verified: {user.email}</span>
               </Badge>
-            </div>
-          )}
+            )}
+            {user?.mobile && (
+              <Badge variant="default" className="px-3 py-1 flex items-center space-x-1.5">
+                <Phone className="w-3.5 h-3.5 text-charcoal-500" />
+                <span>Linked Phone: {user.mobile}</span>
+              </Badge>
+            )}
+          </div>
         </CardHeader>
 
         <CardContent>
@@ -147,7 +153,8 @@ export default function CompleteProfilePage() {
                 if (generalError) setGeneralError('');
               }}
               error={emailError}
-              helperText="We will send event notifications and RSVP alerts to this email"
+              helperText={user?.email ? "Verified email address linked to your account" : "We will send event notifications and RSVP alerts to this email"}
+              disabled={Boolean(user?.email)}
               autoComplete="email"
             />
 

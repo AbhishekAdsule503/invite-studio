@@ -71,11 +71,19 @@ export function UniversalLuxuryInvitation({
   rsvpFeedback,
   rsvpError,
   companionCount,
+  attendeeCount,
   setCompanionCount,
+  setAttendeeCount,
   onRsvp,
   onChangeResponse
 }: InvitationTemplateProps) {
   const [shareCopied, setShareCopied] = useState(false);
+
+  const currentAttendees = attendeeCount && attendeeCount > 0
+    ? attendeeCount
+    : companionCount > 0
+    ? companionCount + 1
+    : 1;
 
   // Date parsing
   const eventDateObj = new Date(invitation.eventDate);
@@ -338,10 +346,7 @@ export function UniversalLuxuryInvitation({
                   </h3>
                   <p className="text-xs sm:text-sm text-[#887A78] leading-relaxed max-w-md mx-auto">
                     {rsvpStatus === 'IN'
-                      ? companionCount > 0
-                        ? `We are delighted to welcome you and ${companionCount} accompanying guest${companionCount > 1 ? 's' : ''
-                        }.`
-                        : 'Thank you for confirming your presence. We look forward to celebrating together.'
+                      ? `We are delighted to warmly welcome you (${currentAttendees} attending ${currentAttendees === 1 ? 'guest' : 'guests'}).`
                       : 'Thank you for letting us know. You will be warmly missed.'}
                   </p>
 
@@ -362,23 +367,26 @@ export function UniversalLuxuryInvitation({
               ) : (
                 /* Active RSVP Form */
                 <div className="space-y-6">
-                  {/* Companion Count Selector */}
+                  {/* Attendee Count Selector */}
                   <div className="text-center">
                     <label className="block text-xs uppercase tracking-[0.2em] text-[#887A78] font-medium mb-3">
-                      Accompanying Guests Attending With You
+                      How Many People Will Attend? (Including Yourself)
                     </label>
                     <div className="inline-flex items-center rounded-lg border border-[#E9DED1] bg-[#FFFDFC] p-1 shadow-2xs">
-                      {[0, 1, 2, 3, 4].map((num) => (
+                      {[1, 2, 3, 4, 5].map((num) => (
                         <button
                           key={num}
                           type="button"
-                          onClick={() => setCompanionCount(num)}
-                          className={`px-3 sm:px-4 py-1.5 text-xs rounded-md font-medium transition-all cursor-pointer ${companionCount === num
+                          onClick={() => {
+                            if (setAttendeeCount) setAttendeeCount(num);
+                            setCompanionCount(num - 1);
+                          }}
+                          className={`px-3 sm:px-4 py-1.5 text-xs rounded-md font-medium transition-all cursor-pointer ${currentAttendees === num
                             ? 'bg-[#401526] text-[#D8B66E] shadow-2xs font-semibold'
                             : 'text-[#57464E] hover:bg-[#F8F3EB]'
                             }`}
                         >
-                          {num === 0 ? 'Just Me' : `+${num}`}
+                          {num === 1 ? 'Just Me (1)' : `${num} Guests`}
                         </button>
                       ))}
                     </div>
@@ -389,7 +397,7 @@ export function UniversalLuxuryInvitation({
                     <button
                       type="button"
                       disabled={submittingRsvp}
-                      onClick={() => onRsvp('IN', companionCount)}
+                      onClick={() => onRsvp('IN', currentAttendees)}
                       className="flex-1 py-3.5 px-6 rounded-lg bg-[#401526] text-[#D8B66E] border border-[#D8B66E]/50 font-serif text-base tracking-wide hover:bg-[#5C2032] transition-colors shadow-md disabled:opacity-50 cursor-pointer flex items-center justify-center gap-2 group"
                     >
                       <Check className="w-4 h-4 text-[#D8B66E] group-hover:scale-110 transition-transform" />

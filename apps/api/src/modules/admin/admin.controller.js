@@ -321,7 +321,7 @@ export async function updateUserStatus(req, res, next) {
 export async function listPlansAdmin(req, res, next) {
   try {
     const includeLegacy = req.query.includeLegacy === 'true';
-    const where = includeLegacy ? {} : { isLegacy: false };
+    const where = includeLegacy ? {} : { isLegacy: false, isActive: true };
 
     const plans = await prisma.subscriptionPlan.findMany({
       where,

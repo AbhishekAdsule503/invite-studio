@@ -29,14 +29,22 @@ export class SubscriptionService {
     let isExpired = false;
     let effectiveStatus = subscription.status;
 
-    // Free plan with 0 price never expires
-    if (subscription.plan?.code === 'FREE' || (subscription.plan?.priceMonthly === 0 && subscription.plan?.priceYearly === 0)) {
+    // Free and Trial plans, or deactivated/legacy plans, do not have active paid entitlements
+    if (
+      subscription.plan?.code === 'FREE' ||
+      subscription.plan?.code === 'TRIAL' ||
+      (subscription.plan?.priceMonthly === 0 && subscription.plan?.priceYearly === 0) ||
+      subscription.plan?.isLegacy ||
+      subscription.plan?.isActive === false
+    ) {
       return {
-        status: 'ACTIVE',
-        isExpired: false,
+        status: 'EXPIRED',
+        effectiveStatus: 'UPGRADE_REQUIRED',
+        isExpired: true,
+        isReadOnly: true,
         inGracePeriod: false,
         graceDaysRemaining: 0,
-        daysRemaining: 9999,
+        daysRemaining: 0,
         graceDaysTotal: graceDays
       };
     }
@@ -123,34 +131,84 @@ export class SubscriptionService {
     });
 
     if (!subscription) {
-      // Auto-assign default FREE plan if user has none
-      let freePlan = await prisma.subscriptionPlan.findUnique({
-        where: { code: 'FREE' }
-      });
-
-      if (!freePlan) {
-        freePlan = await prisma.subscriptionPlan.findFirst({
-          where: { isActive: true, isLegacy: false, tier: 0 }
-        });
-      }
+      // User has no subscription yet. Do not auto-assign Free plan.
+      const [contactsCount, campaignsCount, whatsAppCount, workspaceMembersCount] = await Promise.all([
+        prisma.guest.count({ where: { userId } }),
+        prisma.event.count({ where: { userId } }),
+        prisma.automatedWhatsAppLog.count({
+          where: {
+            userId,
+            status: { in: ['SUBMITTED', 'DELIVERED'] }
+          }
+        }),
+        prisma.workspaceMember.count({
+          where: {
+            workspaceId: userId,
+            status: { in: ['ACCEPTED', 'PENDING'] }
+          }
+        }).then((count) => count + 1)
+      ]);
 
       const now = new Date();
-      const initialPeriodEnd = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
-      const lifetimeEnd = new Date(now.getTime() + 3650 * 24 * 60 * 60 * 1000); // 10 years
-
-      subscription = await prisma.userSubscription.create({
-        data: {
-          userId,
-          planId: freePlan.id,
-          status: 'ACTIVE',
-          billingCycle: 'MONTHLY',
-          startsAt: now,
-          expiresAt: lifetimeEnd,
-          currentPeriodStartsAt: now,
-          currentPeriodEndsAt: initialPeriodEnd
+      return {
+        id: null,
+        userId,
+        status: 'NONE',
+        effectiveStatus: 'UPGRADE_REQUIRED',
+        isExpired: true,
+        isReadOnly: true,
+        inGracePeriod: false,
+        graceDaysRemaining: 0,
+        daysRemaining: 0,
+        billingCycle: 'MONTHLY',
+        startsAt: null,
+        expiresAt: null,
+        cancelledAt: null,
+        billingPeriod: {
+          start: now.toISOString(),
+          end: now.toISOString()
         },
-        include: { plan: true }
-      });
+        plan: null,
+        usage: {
+          contacts: {
+            used: contactsCount,
+            limit: 0,
+            remaining: 0,
+            percentage: 100
+          },
+          campaigns: {
+            used: campaignsCount,
+            limit: 0,
+            remaining: 0,
+            percentage: 100
+          },
+          automatedWhatsApp: {
+            used: whatsAppCount,
+            limit: 0,
+            remaining: 0,
+            percentage: 100
+          },
+          familyMembers: {
+            used: workspaceMembersCount,
+            limit: 1,
+            remaining: 0,
+            percentage: 100
+          },
+          events: {
+            used: campaignsCount,
+            limit: 0,
+            remaining: 0,
+            percentage: 100
+          },
+          permanentGuests: {
+            used: contactsCount,
+            limit: 0,
+            remaining: 0,
+            percentage: 100
+          },
+          maxGuestsPerEvent: 0
+        }
+      };
     }
 
     const lifecycle = await this.evaluateSubscriptionState(subscription);
@@ -211,8 +269,9 @@ export class SubscriptionService {
       id: subscription.id,
       userId: subscription.userId,
       status: subscription.status,
-      effectiveStatus: lifecycle.status,
+      effectiveStatus: lifecycle.effectiveStatus || lifecycle.status,
       isExpired: lifecycle.isExpired,
+      isReadOnly: lifecycle.isReadOnly || false,
       inGracePeriod: lifecycle.inGracePeriod,
       graceDaysRemaining: lifecycle.graceDaysRemaining,
       daysRemaining: lifecycle.daysRemaining,
@@ -302,7 +361,7 @@ export class SubscriptionService {
       where: {
         isActive: true,
         isLegacy: false,
-        code: { not: 'TRIAL' }
+        code: { in: ['PERSONAL', 'FAMILY', 'FAMILY_PLUS'] }
       },
       orderBy: [
         { displayOrder: 'asc' },
@@ -340,11 +399,22 @@ export class SubscriptionService {
   async enforceLimit(userId, action, meta = {}) {
     const current = await this.getCurrentSubscription(userId);
 
-    // If subscription is expired beyond grace period, block all write actions
-    if (current.isExpired) {
-      const err = new Error('Your subscription has expired. Please upgrade or renew your plan to continue.');
+    // If user has no active paid subscription, subscription expired, or is in read-only mode, block all write actions
+    if (
+      !current.plan ||
+      current.status === 'NONE' ||
+      current.isExpired ||
+      current.isReadOnly ||
+      current.effectiveStatus === 'EXPIRED' ||
+      current.effectiveStatus === 'UPGRADE_REQUIRED' ||
+      current.plan.code === 'FREE' ||
+      current.plan.code === 'TRIAL'
+    ) {
+      const err = new Error(
+        'An active paid subscription (Personal, Family, or Family Plus) is required to perform this action. Please select a plan to activate your studio.'
+      );
       err.statusCode = 403;
-      err.code = 'SUBSCRIPTION_EXPIRED';
+      err.code = 'SUBSCRIPTION_REQUIRED';
       err.upgradeRecommendation = 'PERSONAL';
       throw err;
     }
@@ -356,7 +426,7 @@ export class SubscriptionService {
       case 'ADD_PERMANENT_GUEST': {
         const additional = meta.count || 1;
         if (usage.contacts.used + additional > plan.maxContacts) {
-          const rec = plan.tier === 0 ? 'PERSONAL' : plan.tier === 1 ? 'FAMILY' : 'FAMILY_PLUS';
+          const rec = plan.tier <= 1 ? 'FAMILY' : 'FAMILY_PLUS';
           const err = new Error(
             `Contact limit reached (${usage.contacts.used}/${plan.maxContacts} contacts). Upgrade your plan to save more contacts.`
           );
@@ -412,7 +482,7 @@ export class SubscriptionService {
       case 'CREATE_CAMPAIGN':
       case 'CREATE_EVENT': {
         if (usage.campaigns.used >= plan.maxCampaignsPerMonth) {
-          const rec = plan.tier === 0 ? 'PERSONAL' : plan.tier === 1 ? 'FAMILY' : 'FAMILY_PLUS';
+          const rec = plan.tier <= 1 ? 'FAMILY' : 'FAMILY_PLUS';
           const err = new Error(
             `Monthly campaign limit reached (${usage.campaigns.used}/${plan.maxCampaignsPerMonth} campaigns this month). Upgrade your plan to launch more campaigns.`
           );
@@ -429,16 +499,15 @@ export class SubscriptionService {
       case 'SEND_AUTOMATED_WHATSAPP': {
         if (plan.maxAutomatedWhatsApp <= 0) {
           const err = new Error(
-            'Automated WhatsApp messaging is not included in the Free plan. Upgrade to Personal (100/mo), Family (250/mo), or Family Plus (500/mo).'
+            'Automated WhatsApp messaging is an exclusive feature of the Family Plus plan (500 messages/month). Upgrade to Family Plus to enable automated messaging.'
           );
           err.statusCode = 403;
           err.code = 'FEATURE_WHATSAPP_AUTOMATION_LOCKED';
-          err.upgradeRecommendation = 'PERSONAL';
+          err.upgradeRecommendation = 'FAMILY_PLUS';
           throw err;
         }
         const count = meta.count || 1;
         if (usage.automatedWhatsApp.used + count > plan.maxAutomatedWhatsApp) {
-          const rec = plan.tier < 2 ? 'FAMILY' : 'FAMILY_PLUS';
           const err = new Error(
             `Monthly automated WhatsApp quota reached (${usage.automatedWhatsApp.used}/${plan.maxAutomatedWhatsApp} messages). Upgrade your plan for additional message quota.`
           );
@@ -446,7 +515,7 @@ export class SubscriptionService {
           err.code = 'LIMIT_WHATSAPP_REACHED';
           err.currentUsage = usage.automatedWhatsApp.used;
           err.maxUsage = plan.maxAutomatedWhatsApp;
-          err.upgradeRecommendation = rec;
+          err.upgradeRecommendation = 'FAMILY_PLUS';
           throw err;
         }
         break;
@@ -455,23 +524,22 @@ export class SubscriptionService {
       case 'INVITE_WORKSPACE_MEMBER': {
         if (plan.maxWorkspaceMembers <= 1) {
           const err = new Error(
-            'Shared family workspace access is available on Family (up to 2 members) and Family Plus (up to 5 members) plans.'
+            'Shared family workspace access is an exclusive feature of the Family Plus plan (up to 2 members including owner). Upgrade to Family Plus to share access.'
           );
           err.statusCode = 403;
           err.code = 'FEATURE_FAMILY_WORKSPACE_LOCKED';
-          err.upgradeRecommendation = 'FAMILY';
+          err.upgradeRecommendation = 'FAMILY_PLUS';
           throw err;
         }
         if (usage.familyMembers.used >= plan.maxWorkspaceMembers) {
-          const rec = plan.tier < 3 ? 'FAMILY_PLUS' : null;
           const err = new Error(
-            `Workspace member limit reached (${usage.familyMembers.used}/${plan.maxWorkspaceMembers} members). Upgrade to Family Plus to invite up to 5 family members.`
+            `Workspace member limit reached (${usage.familyMembers.used}/${plan.maxWorkspaceMembers} members). Maximum 2 members allowed on Family Plus.`
           );
           err.statusCode = 403;
           err.code = 'LIMIT_WORKSPACE_MEMBERS_REACHED';
           err.currentUsage = usage.familyMembers.used;
           err.maxUsage = plan.maxWorkspaceMembers;
-          err.upgradeRecommendation = rec;
+          err.upgradeRecommendation = null;
           throw err;
         }
         break;
@@ -480,20 +548,35 @@ export class SubscriptionService {
       case 'USE_REMINDERS': {
         if (!plan.hasReminders) {
           const err = new Error(
-            'Celebration reminders are available on Personal, Family, and Family Plus plans.'
+            'Celebration reminders (Birthday, Anniversary, and Festival) are available on Family and Family Plus plans.'
           );
           err.statusCode = 403;
           err.code = 'FEATURE_REMINDERS_LOCKED';
-          err.upgradeRecommendation = 'PERSONAL';
+          err.upgradeRecommendation = 'FAMILY';
           throw err;
         }
-        if (meta.reminderType === 'FESTIVAL' && !plan.reminderTypes.includes('FESTIVAL')) {
+        let allowedTypes = [];
+        try {
+          allowedTypes = typeof plan.reminderTypes === 'string' ? JSON.parse(plan.reminderTypes) : (plan.reminderTypes || []);
+        } catch {
+          allowedTypes = [];
+        }
+        if (meta.reminderType === 'CUSTOM' && !allowedTypes.includes('CUSTOM')) {
           const err = new Error(
-            'Festival reminders are available on Family and Family Plus plans.'
+            'Custom event reminders are an exclusive feature of the Family Plus plan.'
           );
           err.statusCode = 403;
-          err.code = 'FEATURE_FESTIVAL_REMINDERS_LOCKED';
-          err.upgradeRecommendation = 'FAMILY';
+          err.code = 'FEATURE_CUSTOM_REMINDERS_LOCKED';
+          err.upgradeRecommendation = 'FAMILY_PLUS';
+          throw err;
+        }
+        if (meta.reminderType && !allowedTypes.includes(meta.reminderType)) {
+          const err = new Error(
+            `${meta.reminderType} reminders are not included in your current plan. Upgrade to unlock this reminder type.`
+          );
+          err.statusCode = 403;
+          err.code = 'FEATURE_REMINDERS_LOCKED';
+          err.upgradeRecommendation = 'FAMILY_PLUS';
           throw err;
         }
         break;

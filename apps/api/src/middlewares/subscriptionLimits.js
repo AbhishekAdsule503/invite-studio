@@ -10,12 +10,22 @@ export async function requireActiveSubscription(req, res, next) {
     }
 
     const current = await subscriptionService.getCurrentSubscription(req.user.id);
-    if (current.isExpired) {
+    if (
+      !current.plan ||
+      current.status === 'NONE' ||
+      current.isExpired ||
+      current.isReadOnly ||
+      current.effectiveStatus === 'EXPIRED' ||
+      current.effectiveStatus === 'UPGRADE_REQUIRED' ||
+      current.plan.code === 'FREE' ||
+      current.plan.code === 'TRIAL'
+    ) {
       return res.status(403).json({
         success: false,
-        code: 'SUBSCRIPTION_EXPIRED',
-        error: 'Your subscription has expired. Please upgrade or renew your plan to continue creating and managing events.',
-        expiresAt: current.expiresAt
+        code: 'SUBSCRIPTION_REQUIRED',
+        error: 'An active paid subscription (Personal, Family, or Family Plus) is required to perform this action. Please select a plan to activate your studio.',
+        expiresAt: current.expiresAt,
+        upgradeRecommendation: 'PERSONAL'
       });
     }
 

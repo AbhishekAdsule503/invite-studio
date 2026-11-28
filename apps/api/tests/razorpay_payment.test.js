@@ -23,15 +23,13 @@ test('Razorpay Payment Integration Verification Suite', async (t) => {
   await prisma.otpChallenge.deleteMany({ where: { mobile: { in: mobiles } } });
   await prisma.user.deleteMany({ where: { mobile: { in: mobiles } } });
 
-  // Provision test user
-  await authService.requestOtp(testUserMobile);
-  const auth = await authService.verifyOtpAndLogin(testUserMobile, '12345');
+  // Provision test user via test session
+  const auth = await authService.createTestSession(`razorpay_user_${Date.now()}@example.com`, { name: 'Razorpay User' });
   const userToken = auth.accessToken;
   const userId = auth.user.id;
 
   // Provision other test user
-  await authService.requestOtp(otherUserMobile);
-  const otherAuth = await authService.verifyOtpAndLogin(otherUserMobile, '12345');
+  const otherAuth = await authService.createTestSession(`razorpay_other_${Date.now()}@example.com`, { name: 'Other User' });
   const otherUserToken = otherAuth.accessToken;
   const otherUserId = otherAuth.user.id;
 
@@ -428,9 +426,7 @@ test('Razorpay Payment Integration Verification Suite', async (t) => {
 
   // 11. Preserving Super Admin manual adjustments
   await t.test('11. Super Admin manual subscription adjustment remains functional', async () => {
-    const adminMobile = '+919977665522';
-    await authService.requestOtp(adminMobile);
-    const adminAuth = await authService.verifyOtpAndLogin(adminMobile, '12345');
+    const adminAuth = await authService.createTestSession(`razorpay_admin_${Date.now()}@example.com`, { role: 'SUPER_ADMIN', name: 'Test Super Admin' });
     const adminId = adminAuth.user.id;
 
     // Promote to SUPER_ADMIN

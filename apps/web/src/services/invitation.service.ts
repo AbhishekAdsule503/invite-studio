@@ -77,6 +77,7 @@ export interface PublicInvitationData {
   designKey?: 'WEDDING' | 'ANNIVERSARY' | 'OTHER' | string;
   rsvpStatus?: 'IN' | 'OUT' | null;
   companionCount: number;
+  attendeeCount?: number;
 }
 
 export const invitationService = {
@@ -192,9 +193,9 @@ export const invitationService = {
 
   async submitPublicRsvp(
     token: string,
-    data: { status: 'IN' | 'OUT'; companionCount?: number }
-  ): Promise<{ success: boolean; status: 'IN' | 'OUT'; message: string }> {
-    const res = await apiClient.post<{ success: boolean; status: 'IN' | 'OUT'; message: string }>(
+    data: { status: 'IN' | 'OUT'; attendeeCount?: number; companionCount?: number }
+  ): Promise<{ success: boolean; status: 'IN' | 'OUT'; message: string; attendeeCount?: number }> {
+    const res = await apiClient.post<{ success: boolean; status: 'IN' | 'OUT'; message: string; attendeeCount?: number }>(
       `/invitations/public/${token}/rsvp`,
       data
     );

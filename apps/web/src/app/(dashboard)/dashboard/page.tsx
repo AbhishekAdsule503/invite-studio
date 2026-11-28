@@ -46,9 +46,10 @@ export default function DashboardPage() {
   }, []);
 
   const totalInvited = metrics?.totalInvited ?? 0;
-  const totalIn = metrics?.totalIn ?? 0;
-  const totalOut = metrics?.totalOut ?? 0;
-  const totalNotResponded = metrics?.totalNotResponded ?? 0;
+  const totalIn = metrics?.acceptedResponses ?? metrics?.totalIn ?? 0;
+  const totalOut = metrics?.rejectedResponses ?? metrics?.totalDeclinedInvitations ?? metrics?.totalOut ?? 0;
+  const totalNotResponded = metrics?.pendingResponses ?? metrics?.totalNotResponded ?? 0;
+  const totalAttendingGuests = metrics?.totalAttendingGuests ?? totalIn;
   const totalEvents = metrics?.totalEvents ?? recentEvents.length;
   const totalMyGuests = metrics?.totalMyGuests ?? 0;
 
@@ -105,29 +106,32 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          {/* Card 1: Total Invited */}
-          <Card className="p-5 border-surface-border">
+        <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+          {/* Card 1: Total Attending Guests (PROMINENT LUXURY HERO) */}
+          <Card className="p-5 border-[#D8B66E]/40 bg-gradient-to-br from-[#401526] to-[#5C2032] text-white shadow-md col-span-2 sm:col-span-1">
             <div className="flex items-center justify-between">
-              <p className="text-xs font-semibold uppercase tracking-wider text-charcoal-500">
-                Total Invited
-              </p>
-              <div className="w-8 h-8 rounded-lg bg-brand-50 text-brand-600 flex items-center justify-center">
+              <span className="text-xs font-semibold uppercase tracking-wider text-[#D8B66E]">
+                Total Attending Guests
+              </span>
+              <div className="w-8 h-8 rounded-lg bg-[#D8B66E]/20 text-[#D8B66E] border border-[#D8B66E]/30 flex items-center justify-center">
                 <Users className="w-4 h-4" />
               </div>
             </div>
-            <p className="font-display font-extrabold text-3xl text-charcoal-900 mt-2">
-              {loading ? '...' : totalInvited}
+            <p className="font-display font-black text-3xl sm:text-4xl text-white mt-2">
+              {loading ? '...' : totalAttendingGuests}
             </p>
-            <p className="text-[11px] text-charcoal-400 mt-1">across {totalEvents} celebration(s)</p>
+            <p className="text-[11px] text-[#E7CFD7] mt-1 flex items-center gap-1">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block" />
+              <span>Headcount from {totalIn} accepted RSVP(s)</span>
+            </p>
           </Card>
 
-          {/* Card 2: Accepted (IN) */}
+          {/* Card 2: Accepted Responses */}
           <Card className="p-5 border-emerald-200 bg-emerald-50/20">
             <div className="flex items-center justify-between">
-              <p className="text-xs font-semibold uppercase tracking-wider text-emerald-800">
-                Accepted (IN)
-              </p>
+              <span className="text-xs font-semibold uppercase tracking-wider text-emerald-800">
+                Accepted Responses
+              </span>
               <div className="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center">
                 <CheckCircle2 className="w-4 h-4" />
               </div>
@@ -140,28 +144,28 @@ export default function DashboardPage() {
             </p>
           </Card>
 
-          {/* Card 3: Declined (OUT) */}
-          <Card className="p-5 border-surface-border">
+          {/* Card 3: Rejected / Declined */}
+          <Card className="p-5 border-rose-200 bg-rose-50/20">
             <div className="flex items-center justify-between">
-              <p className="text-xs font-semibold uppercase tracking-wider text-charcoal-500">
-                Declined (OUT)
-              </p>
-              <div className="w-8 h-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center">
+              <span className="text-xs font-semibold uppercase tracking-wider text-rose-800">
+                Declined Invitations
+              </span>
+              <div className="w-8 h-8 rounded-lg bg-rose-100 text-rose-600 flex items-center justify-center">
                 <XCircle className="w-4 h-4" />
               </div>
             </div>
-            <p className="font-display font-extrabold text-3xl text-charcoal-700 mt-2">
+            <p className="font-display font-extrabold text-3xl text-rose-700 mt-2">
               {loading ? '...' : totalOut}
             </p>
-            <p className="text-[11px] text-charcoal-400 mt-1">cannot attend</p>
+            <p className="text-[11px] text-rose-600 mt-1">cannot attend celebration</p>
           </Card>
 
-          {/* Card 4: Not Responded */}
+          {/* Card 4: Pending Responses */}
           <Card className="p-5 border-amber-200 bg-amber-50/20">
             <div className="flex items-center justify-between">
-              <p className="text-xs font-semibold uppercase tracking-wider text-amber-800">
-                Not Responded
-              </p>
+              <span className="text-xs font-semibold uppercase tracking-wider text-amber-800">
+                Pending Responses
+              </span>
               <div className="w-8 h-8 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center">
                 <HelpCircle className="w-4 h-4" />
               </div>
@@ -169,7 +173,23 @@ export default function DashboardPage() {
             <p className="font-display font-extrabold text-3xl text-amber-700 mt-2">
               {loading ? '...' : totalNotResponded}
             </p>
-            <p className="text-[11px] text-amber-700 mt-1">awaiting response</p>
+            <p className="text-[11px] text-amber-700 mt-1">awaiting guest reply</p>
+          </Card>
+
+          {/* Card 5: Total Invited */}
+          <Card className="p-5 border-surface-border">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold uppercase tracking-wider text-charcoal-500">
+                Total Invited
+              </span>
+              <div className="w-8 h-8 rounded-lg bg-brand-50 text-brand-600 flex items-center justify-center">
+                <Users className="w-4 h-4" />
+              </div>
+            </div>
+            <p className="font-display font-extrabold text-3xl text-charcoal-900 mt-2">
+              {loading ? '...' : totalInvited}
+            </p>
+            <p className="text-[11px] text-charcoal-400 mt-1">across {totalEvents} celebration(s)</p>
           </Card>
         </div>
 
@@ -177,14 +197,14 @@ export default function DashboardPage() {
         {totalInvited > 0 && (
           <div className="p-4 rounded-xl bg-surface-card border border-surface-border space-y-2">
             <div className="flex items-center justify-between text-xs text-charcoal-600 font-medium">
-              <span>Overall Response Rate ({percentResponded}%)</span>
+              <span>Overall Response Rate ({percentResponded}%) &bull; {totalAttendingGuests} Attending Guests Confirmed</span>
               <span>{totalIn + totalOut} of {totalInvited} responded</span>
             </div>
             <div className="w-full bg-surface-warm rounded-full h-2.5 overflow-hidden flex">
               <div
                 className="bg-emerald-500 h-2.5 transition-all duration-300"
                 style={{ width: `${percentIn}%` }}
-                title={`${totalIn} Attending (${percentIn}%)`}
+                title={`${totalIn} Accepted (${totalAttendingGuests} Guests)`}
               />
               <div
                 className="bg-rose-400 h-2.5 transition-all duration-300"

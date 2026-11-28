@@ -27,20 +27,17 @@ test('Phase 6: Subscription, Payment Gateway & Super Admin Integration Test Suit
   await prisma.user.deleteMany({ where: { mobile: { in: allMobiles } } });
 
   // 1. Create Host User A
-  await authService.requestOtp(hostMobile);
-  const hostAuth = await authService.verifyOtpAndLogin(hostMobile, '12345');
+  const hostAuth = await authService.createTestSession(`sub_host_${Date.now()}@example.com`, { name: 'Host Tester' });
   const hostToken = hostAuth.accessToken;
   const hostId = hostAuth.user.id;
 
   // 2. Create Host User B
-  await authService.requestOtp(otherHostMobile);
-  const otherHostAuth = await authService.verifyOtpAndLogin(otherHostMobile, '12345');
+  const otherHostAuth = await authService.createTestSession(`sub_other_${Date.now()}@example.com`, { name: 'Other Host' });
   const otherHostToken = otherHostAuth.accessToken;
   const otherHostId = otherHostAuth.user.id;
 
   // 3. Create Super Admin User
-  await authService.requestOtp(adminMobile);
-  const adminAuth = await authService.verifyOtpAndLogin(adminMobile, '12345');
+  const adminAuth = await authService.createTestSession(`sub_admin_${Date.now()}@example.com`, { role: 'SUPER_ADMIN', name: 'Test Super Admin' });
   const adminId = adminAuth.user.id;
   // Promote to SUPER_ADMIN
   await prisma.user.update({

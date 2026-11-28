@@ -50,11 +50,20 @@ export class OtpService {
 
   /**
    * Issues a new 5-digit OTP challenge for a given mobile number
-   * PRESERVES COMPLETE EXISTING MOBILE OTP IMPLEMENTATION
+   * PRESERVES COMPLETE EXISTING MOBILE OTP IMPLEMENTATION FOR FUTURE RE-ENABLEMENT
    * @param {string} mobile E.164 normalized phone number
    * @returns {Promise<{ message: string, resendCooldownSeconds: number, demoOtp?: string }>}
    */
   async sendOtp(mobile) {
+    if (!config.otp.mobileAuthEnabled) {
+      const err = new Error(
+        'Mobile OTP authentication is temporarily unavailable while SMS provider DLT registration is pending. Please sign in or register with your email address.'
+      );
+      err.statusCode = 410;
+      err.code = 'MOBILE_AUTH_DISABLED';
+      throw err;
+    }
+
     const cooldownMs = config.otp.resendCooldownSeconds * 1000;
     const cooldownThreshold = new Date(Date.now() - cooldownMs);
 
@@ -114,12 +123,21 @@ export class OtpService {
 
   /**
    * Verifies an OTP code against active challenges for the mobile number
-   * PRESERVES COMPLETE EXISTING MOBILE OTP IMPLEMENTATION
+   * PRESERVES COMPLETE EXISTING MOBILE OTP IMPLEMENTATION FOR FUTURE RE-ENABLEMENT
    * @param {string} mobile E.164 normalized phone number
    * @param {string} otp 5-digit code
    * @returns {Promise<boolean>}
    */
   async verifyOtp(mobile, otp) {
+    if (!config.otp.mobileAuthEnabled) {
+      const err = new Error(
+        'Mobile OTP authentication is temporarily unavailable while SMS provider DLT registration is pending. Please sign in or register with your email address.'
+      );
+      err.statusCode = 410;
+      err.code = 'MOBILE_AUTH_DISABLED';
+      throw err;
+    }
+
     if (!otp || typeof otp !== 'string' || otp.trim().length !== 5) {
       const err = new Error('Verification code must be exactly 5 digits.');
       err.statusCode = 400;
@@ -335,6 +353,25 @@ export class OtpService {
     });
 
     return true;
+  }
+
+  /**
+   * Directly provisions a hashed challenge for unit/integration testing without sending external mail
+   */
+  async createDirectEmailChallenge(rawEmail, otpCode = '12345') {
+    const email = normalizeEmail(rawEmail);
+    const identifier = `email:${email}`;
+    const hashedOtp = await this.hashOtp(otpCode);
+    const expiresAt = new Date(Date.now() + config.otp.expiryMinutes * 60 * 1000);
+    return prisma.otpChallenge.create({
+      data: {
+        mobile: identifier,
+        hashedOtp,
+        expiresAt,
+        maxAttempts: config.otp.maxAttempts,
+        attempts: 0
+      }
+    });
   }
 }
 

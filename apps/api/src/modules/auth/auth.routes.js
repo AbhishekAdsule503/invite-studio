@@ -36,11 +36,14 @@ const otpVerifyLimiter = rateLimit({
   }
 });
 
-// Mobile Auth Routes (Preserved 100% intact)
-router.post('/send-otp', otpSendLimiter, validateRequest(sendOtpSchema), authController.sendOtp);
-router.post('/verify-otp', otpVerifyLimiter, validateRequest(verifyOtpSchema), authController.verifyOtp);
+// Mobile Auth Routes (Temporarily disabled pending Indian DLT / SMS gateway onboarding)
+// Responds with HTTP 410 Gone to cleanly inform clients that Email OTP is now the only active auth method.
+router.post('/send-otp', authController.sendOtp);
+router.post('/verify-otp', authController.verifyOtp);
+router.post('/send-mobile-otp', authController.sendOtp);
+router.post('/verify-mobile-otp', authController.verifyOtp);
 
-// Email Auth Routes (Brevo SMTP)
+// Email Auth Routes (Brevo SMTP - Primary & Only Active Authentication Flow)
 router.post('/send-email-otp', otpSendLimiter, validateRequest(sendEmailOtpSchema), authController.sendEmailOtp);
 router.post('/verify-email-otp', otpVerifyLimiter, validateRequest(verifyEmailOtpSchema), authController.verifyEmailOtp);
 

@@ -1,22 +1,17 @@
 import authService from '../../services/auth.service.js';
 
-export async function sendOtp(req, res, next) {
-  try {
-    const { mobile, name, email, isRegistration } = req.body;
-    const result = await authService.requestOtp(mobile, { name, email, isRegistration });
-    return res.status(200).json({
-      success: true,
-      ...result
-    });
-  } catch (error) {
-    next(error);
-  }
+export async function sendOtp(req, res) {
+  return res.status(410).json({
+    success: false,
+    code: 'MOBILE_AUTH_DISABLED',
+    error: 'Mobile OTP authentication is temporarily unavailable while SMS provider DLT registration is pending. Please sign in or register with your email address.'
+  });
 }
 
 export async function sendEmailOtp(req, res, next) {
   try {
-    const { email, name, isRegistration } = req.body;
-    const result = await authService.requestEmailOtp(email, { name, isRegistration });
+    const { email, name, isRegistration, linkMobile } = req.body;
+    const result = await authService.requestEmailOtp(email, { name, isRegistration, linkMobile });
     return res.status(200).json({
       success: true,
       ...result
@@ -26,33 +21,22 @@ export async function sendEmailOtp(req, res, next) {
   }
 }
 
-export async function verifyOtp(req, res, next) {
-  try {
-    const { mobile, otp, name, email } = req.body;
-    const clientInfo = {
-      ip: req.ip || req.headers['x-forwarded-for'],
-      userAgent: req.headers['user-agent'],
-      name,
-      email
-    };
-
-    const result = await authService.verifyOtpAndLogin(mobile, otp, clientInfo);
-    return res.status(200).json({
-      success: true,
-      ...result
-    });
-  } catch (error) {
-    next(error);
-  }
+export async function verifyOtp(req, res) {
+  return res.status(410).json({
+    success: false,
+    code: 'MOBILE_AUTH_DISABLED',
+    error: 'Mobile OTP authentication is temporarily unavailable while SMS provider DLT registration is pending. Please sign in or register with your email address.'
+  });
 }
 
 export async function verifyEmailOtp(req, res, next) {
   try {
-    const { email, otp, name } = req.body;
+    const { email, otp, name, linkMobile } = req.body;
     const clientInfo = {
       ip: req.ip || req.headers['x-forwarded-for'],
       userAgent: req.headers['user-agent'],
-      name
+      name,
+      linkMobile
     };
 
     const result = await authService.verifyEmailOtpAndLogin(email, otp, clientInfo);

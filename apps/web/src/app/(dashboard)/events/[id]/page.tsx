@@ -135,9 +135,10 @@ export default function EventDetailPage({ params }: { params: Promise<{ id: stri
 
   // Aggregate RSVP numbers
   const totalInvited = rsvpSummary?.totalInvited ?? guests.length;
-  const totalIn = rsvpSummary?.totalIn ?? 0;
-  const totalOut = rsvpSummary?.totalOut ?? 0;
-  const totalNotResponded = rsvpSummary?.totalNotResponded ?? Math.max(0, totalInvited - (totalIn + totalOut));
+  const totalIn = rsvpSummary?.acceptedResponses ?? rsvpSummary?.totalIn ?? 0;
+  const totalOut = rsvpSummary?.rejectedResponses ?? rsvpSummary?.totalDeclinedInvitations ?? rsvpSummary?.totalOut ?? 0;
+  const totalNotResponded = rsvpSummary?.pendingResponses ?? rsvpSummary?.totalNotResponded ?? Math.max(0, totalInvited - (totalIn + totalOut));
+  const totalAttendingGuests = rsvpSummary?.totalAttendingGuests ?? totalIn;
 
   const percentIn = totalInvited > 0 ? Math.round((totalIn / totalInvited) * 100) : 0;
   const percentResponded = totalInvited > 0 ? Math.round(((totalIn + totalOut) / totalInvited) * 100) : 0;
@@ -231,8 +232,77 @@ export default function EventDetailPage({ params }: { params: Promise<{ id: stri
           </div>
         </div>
 
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          {/* 1. Total Invited */}
+        <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+          {/* Card 1: Total Attending Guests (PROMINENT LUXURY HERO) */}
+          <Card className="p-5 border-[#D8B66E]/40 bg-gradient-to-br from-[#401526] to-[#5C2032] text-white shadow-md col-span-2 sm:col-span-1">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold uppercase tracking-wider text-[#D8B66E]">
+                Total Attending Guests
+              </span>
+              <div className="w-8 h-8 rounded-lg bg-[#D8B66E]/20 text-[#D8B66E] border border-[#D8B66E]/30 flex items-center justify-center">
+                <Users className="w-4 h-4" />
+              </div>
+            </div>
+            <p className="font-display font-black text-3xl sm:text-4xl text-white mt-2">
+              {totalAttendingGuests}
+            </p>
+            <p className="text-[11px] text-[#E7CFD7] mt-1 flex items-center gap-1">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block" />
+              <span>Headcount from {totalIn} accepted RSVP(s)</span>
+            </p>
+          </Card>
+
+          {/* Card 2: Accepted Responses */}
+          <Card className="p-5 border-emerald-200 bg-emerald-50/20">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold uppercase tracking-wider text-emerald-800">
+                Accepted Responses
+              </span>
+              <div className="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center">
+                <CheckCircle2 className="w-4 h-4" />
+              </div>
+            </div>
+            <p className="font-display font-extrabold text-3xl text-emerald-700 mt-2">
+              {totalIn}
+            </p>
+            <p className="text-[11px] text-emerald-600 mt-1">
+              {percentIn}% confirmed attendance
+            </p>
+          </Card>
+
+          {/* Card 3: Declined Invitations */}
+          <Card className="p-5 border-rose-200 bg-rose-50/20">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold uppercase tracking-wider text-rose-800">
+                Declined Invitations
+              </span>
+              <div className="w-8 h-8 rounded-lg bg-rose-100 text-rose-600 flex items-center justify-center">
+                <XCircle className="w-4 h-4" />
+              </div>
+            </div>
+            <p className="font-display font-extrabold text-3xl text-rose-700 mt-2">
+              {totalOut}
+            </p>
+            <p className="text-[11px] text-rose-600 mt-1">cannot attend celebration</p>
+          </Card>
+
+          {/* Card 4: Pending Responses */}
+          <Card className="p-5 border-amber-200 bg-amber-50/20">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold uppercase tracking-wider text-amber-800">
+                Pending Responses
+              </span>
+              <div className="w-8 h-8 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center">
+                <HelpCircle className="w-4 h-4" />
+              </div>
+            </div>
+            <p className="font-display font-extrabold text-3xl text-amber-700 mt-2">
+              {totalNotResponded}
+            </p>
+            <p className="text-[11px] text-amber-700 mt-1">awaiting guest reply</p>
+          </Card>
+
+          {/* Card 5: Total Invited */}
           <Card className="p-5 border-surface-border">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold uppercase tracking-wider text-charcoal-500">
@@ -247,70 +317,20 @@ export default function EventDetailPage({ params }: { params: Promise<{ id: stri
             </p>
             <p className="text-[11px] text-charcoal-400 mt-1">invitations generated / assigned</p>
           </Card>
-
-          {/* 2. Accepted (IN) */}
-          <Card className="p-5 border-emerald-200 bg-emerald-50/20">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold uppercase tracking-wider text-emerald-800">
-                Accepted (IN)
-              </span>
-              <div className="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center">
-                <CheckCircle2 className="w-4 h-4" />
-              </div>
-            </div>
-            <p className="font-display font-extrabold text-3xl text-emerald-700 mt-2">
-              {totalIn}
-            </p>
-            <p className="text-[11px] text-emerald-600 mt-1">
-              {percentIn}% confirmed attendance
-            </p>
-          </Card>
-
-          {/* 3. Declined (OUT) */}
-          <Card className="p-5 border-surface-border">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold uppercase tracking-wider text-charcoal-500">
-                Declined (OUT)
-              </span>
-              <div className="w-8 h-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center">
-                <XCircle className="w-4 h-4" />
-              </div>
-            </div>
-            <p className="font-display font-extrabold text-3xl text-charcoal-700 mt-2">
-              {totalOut}
-            </p>
-            <p className="text-[11px] text-charcoal-400 mt-1">cannot attend celebration</p>
-          </Card>
-
-          {/* 4. Not Responded */}
-          <Card className="p-5 border-amber-200 bg-amber-50/20">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold uppercase tracking-wider text-amber-800">
-                Not Responded
-              </span>
-              <div className="w-8 h-8 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center">
-                <HelpCircle className="w-4 h-4" />
-              </div>
-            </div>
-            <p className="font-display font-extrabold text-3xl text-amber-700 mt-2">
-              {totalNotResponded}
-            </p>
-            <p className="text-[11px] text-amber-700 mt-1">awaiting response</p>
-          </Card>
         </div>
 
         {/* Aggregate Progress Bar */}
         {totalInvited > 0 && (
           <div className="p-4 rounded-xl bg-surface-card border border-surface-border space-y-2">
             <div className="flex items-center justify-between text-xs text-charcoal-600 font-medium">
-              <span>Attendance Progress ({percentResponded}% response rate)</span>
+              <span>Attendance Progress ({percentResponded}% response rate) &bull; {totalAttendingGuests} Attending Guests Confirmed</span>
               <span>{totalIn + totalOut} of {totalInvited} responded</span>
             </div>
             <div className="w-full bg-surface-warm rounded-full h-2.5 overflow-hidden flex">
               <div
                 className="bg-emerald-500 h-2.5 transition-all duration-300"
                 style={{ width: `${percentIn}%` }}
-                title={`${totalIn} Attending (${percentIn}%)`}
+                title={`${totalIn} Accepted (${totalAttendingGuests} Guests)`}
               />
               <div
                 className="bg-rose-400 h-2.5 transition-all duration-300"

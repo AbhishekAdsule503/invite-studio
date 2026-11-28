@@ -26,11 +26,19 @@ export function UnavailableTemplateFallback({
   rsvpFeedback,
   rsvpError,
   companionCount,
+  attendeeCount,
   setCompanionCount,
+  setAttendeeCount,
   onRsvp,
   onChangeResponse
 }: InvitationTemplateProps) {
   const [selectedChoice, setSelectedChoice] = useState<'IN' | 'OUT'>(rsvpStatus || 'IN');
+
+  const currentAttendees = attendeeCount && attendeeCount > 0
+    ? attendeeCount
+    : companionCount > 0
+    ? companionCount + 1
+    : 1;
 
   const formattedDate = new Date(invitation.eventDate).toLocaleDateString('en-US', {
     weekday: 'long',
@@ -137,7 +145,7 @@ export function UnavailableTemplateFallback({
                 <p className="text-xs text-[#887a78]">
                   {rsvpFeedback ||
                     (rsvpStatus === 'IN'
-                      ? `Thank you! Your attendance for ${companionCount + 1} guest(s) is saved.`
+                      ? `Thank you! Your attendance for ${currentAttendees} guest(s) is saved.`
                       : 'Thank you for letting the host know.')}
                 </p>
                 <button
@@ -183,19 +191,23 @@ export function UnavailableTemplateFallback({
                 {selectedChoice === 'IN' && (
                   <div className="p-3 bg-[#f8f3eb] rounded-xl border border-[#e9ded1] max-w-xs mx-auto text-left">
                     <label htmlFor="fallback-companion-select" className="text-xs font-semibold text-[#34232b] block mb-1">
-                      Total attending:
+                      How many people will attend (including yourself)?
                     </label>
                     <select
                       id="fallback-companion-select"
-                      value={companionCount}
-                      onChange={(e) => setCompanionCount(Number(e.target.value))}
+                      value={currentAttendees}
+                      onChange={(e) => {
+                        const val = Math.max(1, Number(e.target.value));
+                        if (setAttendeeCount) setAttendeeCount(val);
+                        setCompanionCount(val - 1);
+                      }}
                       className="w-full bg-white border border-[#e9ded1] rounded-lg px-2.5 py-1 text-xs text-[#34232b] focus:outline-hidden"
                     >
-                      <option value={0}>1 Guest (Just {invitation.guestName})</option>
-                      <option value={1}>2 Guests ({invitation.guestName} + 1)</option>
-                      <option value={2}>3 Guests ({invitation.guestName} + 2)</option>
-                      <option value={3}>4 Guests ({invitation.guestName} + 3)</option>
-                      <option value={4}>5 Guests ({invitation.guestName} + 4)</option>
+                      <option value={1}>1 Guest (Just {invitation.guestName})</option>
+                      <option value={2}>2 Guests ({invitation.guestName} + 1)</option>
+                      <option value={3}>3 Guests ({invitation.guestName} + 2)</option>
+                      <option value={4}>4 Guests ({invitation.guestName} + 3)</option>
+                      <option value={5}>5 Guests ({invitation.guestName} + 4)</option>
                     </select>
                   </div>
                 )}
@@ -205,7 +217,7 @@ export function UnavailableTemplateFallback({
                   variant="primary"
                   className="w-full bg-[#401526] hover:bg-[#5c2032] text-white text-xs sm:text-sm py-2.5 shadow-md"
                   isLoading={submittingRsvp}
-                  onClick={() => onRsvp(selectedChoice, selectedChoice === 'IN' ? companionCount : 0)}
+                  onClick={() => onRsvp(selectedChoice, selectedChoice === 'IN' ? currentAttendees : 0)}
                 >
                   Confirm RSVP ({selectedChoice === 'IN' ? 'Attending' : 'Not Attending'})
                 </Button>

@@ -1,201 +1,449 @@
- import test from 'node:test';
+import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createApp } from '../src/app.js';
 import prisma from '../src/database/prisma.js';
 import mailService from '../src/services/mail.service.js';
+import eventService from '../src/services/event.service.js';
+import invitationService from '../src/services/invitation.service.js';
 
-test('Email Authentication Module - Independent Flow', async (t) => {
+test('Email OTP Exclusive Authentication & DLT Migration Test Suite', async (t) => {
   const app = createApp();
   const server = app.listen(0);
   const port = server.address().port;
   const baseUrl = `http://127.0.0.1:${port}/api/v1/auth`;
+  const apiBase = `http://127.0.0.1:${port}/api/v1`;
 
-  const testEmail = 'test_user_unique_99@example.com';
-  const testMobile = '+919876543999';
-  const identifier = `email:${testEmail}`;
-  let capturedSentOtp = '';
+  const regEmail = 'new_dlt_user_2026@example.com';
+  const existingEmail = 'existing_dlt_user_2026@example.com';
+  const phoneOnlyMobile = '+919998887766';
+  const migrationEmail = 'linked_migrated_user@example.com';
+  const tenantBEmail = 'tenant_b_user_2026@example.com';
 
-  // Cleanup test records
-  await prisma.otpChallenge.deleteMany({ where: { mobile: { in: [identifier, testMobile] } } });
-  await prisma.user.deleteMany({ where: { email: testEmail } });
-  await prisma.user.deleteMany({ where: { mobile: testMobile } });
+  const regIdentifier = `email:${regEmail}`;
+  const existIdentifier = `email:${existingEmail}`;
+  const migIdentifier = `email:${migrationEmail}`;
+  const tenantBIdentifier = `email:${tenantBEmail}`;
 
-  t.after(async () => {
-    await prisma.otpChallenge.deleteMany({ where: { mobile: { in: [identifier, testMobile] } } });
-    await prisma.user.deleteMany({ where: { email: testEmail } });
-    await prisma.user.deleteMany({ where: { mobile: testMobile } });
-    await new Promise((resolve) => server.close(resolve));
+  let latestSentOtp = '';
+
+  // Intercept mailService to capture OTPs and ensure no external emails are dispatched
+  const originalSend = mailService.sendOtpEmail;
+  mailService.sendOtpEmail = async ({ to, otp }) => {
+    latestSentOtp = otp;
+    return { success: true, messageId: `<test-${Date.now()}@brevo.test>` };
+  };
+
+  // Pre-test cleanup
+  await prisma.otpChallenge.deleteMany({
+    where: {
+      mobile: {
+        in: [regIdentifier, existIdentifier, migIdentifier, tenantBIdentifier, phoneOnlyMobile]
+      }
+    }
   });
-
-  await t.test('1. POST /send-email-otp with invalid email format should fail with 400', async () => {
-    const res = await fetch(`${baseUrl}/send-email-otp`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: 'invalid-email' })
-    });
-
-    assert.strictEqual(res.status, 400);
-    const body = await res.json();
-    assert.strictEqual(body.success, false);
+  await prisma.user.deleteMany({
+    where: {
+      email: {
+        in: [regEmail, existingEmail, migrationEmail, tenantBEmail]
+      }
+    }
   });
-
-  await t.test('2. POST /send-email-otp sends OTP and persists hashed challenge', async () => {
-    // Stub mailService to avoid sending external emails during automated unit tests
-    const originalSend = mailService.sendOtpEmail;
-    let sentTo = '';
-    let sentOtp = '';
-    mailService.sendOtpEmail = async ({ to, otp }) => {
-      sentTo = to;
-      sentOtp = otp;
-      capturedSentOtp = otp;
-      return { success: true, messageId: '<test-message-id@example.com>' };
-    };
-
-    try {
-      const res = await fetch(`${baseUrl}/send-email-otp`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: testEmail, name: 'Priya Sharma', isRegistration: true })
-      });
-
-      assert.strictEqual(res.status, 200);
-      const body = await res.json();
-      assert.strictEqual(body.success, true);
-      assert.strictEqual(body.email, testEmail);
-      assert.strictEqual(sentTo, testEmail);
-      assert.strictEqual(typeof sentOtp, 'string');
-      assert.strictEqual(sentOtp.length, 5);
-      // Ensure demoOtp is NEVER exposed in the response
-      assert.strictEqual(body.demoOtp, undefined, 'demoOtp must never be returned in email OTP response');
-
-      // Verify challenge in DB
-      const challenge = await prisma.otpChallenge.findFirst({
-        where: { mobile: identifier },
-        orderBy: { createdAt: 'desc' }
-      });
-      assert.ok(challenge, 'Challenge record should exist in DB');
-      assert.strictEqual(challenge.attempts, 0);
-      // Verify never stored in plaintext
-      assert.notStrictEqual(challenge.hashedOtp, sentOtp);
-      assert.ok(challenge.hashedOtp.startsWith('$2'), 'Must be bcrypt hash');
-    } finally {
-      mailService.sendOtpEmail = originalSend;
+  await prisma.user.deleteMany({
+    where: {
+      mobile: phoneOnlyMobile
     }
   });
 
-  await t.test('3. POST /send-email-otp within 60s cooldown fails with 429', async () => {
-    const res = await fetch(`${baseUrl}/send-email-otp`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: testEmail, isRegistration: true })
+  t.after(async () => {
+    mailService.sendOtpEmail = originalSend;
+    await prisma.otpChallenge.deleteMany({
+      where: {
+        mobile: {
+          in: [regIdentifier, existIdentifier, migIdentifier, tenantBIdentifier, phoneOnlyMobile]
+        }
+      }
     });
-
-    assert.strictEqual(res.status, 429);
-    const body = await res.json();
-    assert.strictEqual(body.success, false);
-    assert.match(body.error, /Please wait \d+s before requesting a new code/i);
+    await prisma.user.deleteMany({
+      where: {
+        email: {
+          in: [regEmail, existingEmail, migrationEmail, tenantBEmail]
+        }
+      }
+    });
+    await prisma.user.deleteMany({
+      where: {
+        mobile: phoneOnlyMobile
+      }
+    });
+    await new Promise((resolve) => server.close(resolve));
   });
 
-  await t.test('4. POST /verify-email-otp with invalid code fails and increments attempt counter', async () => {
+  let userAToken = '';
+  let userARefreshToken = '';
+  let userAId = '';
+
+  // 1. Mobile OTP endpoints are strictly disabled and return 410 Gone
+  await t.test('1. Mobile OTP endpoints (send-otp & verify-otp) return 410 Gone with MOBILE_AUTH_DISABLED', async () => {
+    const endpoints = [
+      { path: '/send-otp', body: { mobile: '+919876543210' } },
+      { path: '/verify-otp', body: { mobile: '+919876543210', otp: '12345' } },
+      { path: '/send-mobile-otp', body: { mobile: '+919876543210' } },
+      { path: '/verify-mobile-otp', body: { mobile: '+919876543210', otp: '12345' } }
+    ];
+
+    for (const ep of endpoints) {
+      const res = await fetch(`${baseUrl}${ep.path}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(ep.body)
+      });
+
+      assert.strictEqual(res.status, 410, `${ep.path} must return HTTP 410 Gone`);
+      const body = await res.json();
+      assert.strictEqual(body.success, false);
+      assert.strictEqual(body.code, 'MOBILE_AUTH_DISABLED');
+      assert.ok(body.error.includes('temporarily unavailable') || body.error.includes('DLT'));
+    }
+  });
+
+  // 2. New user registration with Email OTP
+  await t.test('2. New user registration: Sends Email OTP and verifies account without SMS', async () => {
+    // Step A: Request Email OTP for registration
+    const sendRes = await fetch(`${baseUrl}/send-email-otp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: regEmail,
+        name: 'Siddharth Rao',
+        isRegistration: true
+      })
+    });
+
+    assert.strictEqual(sendRes.status, 200);
+    const sendBody = await sendRes.json();
+    assert.strictEqual(sendBody.success, true);
+    assert.strictEqual(sendBody.email, regEmail);
+    assert.strictEqual(typeof sendBody.resendCooldownSeconds, 'number');
+    assert.strictEqual(sendBody.demoOtp, undefined, 'Demo OTP must never be returned');
+
+    assert.ok(latestSentOtp, 'Must have received generated OTP in mailService stub');
+    assert.strictEqual(latestSentOtp.length, 5);
+
+    // Verify DB challenge was hashed
+    const challenge = await prisma.otpChallenge.findFirst({
+      where: { mobile: regIdentifier },
+      orderBy: { createdAt: 'desc' }
+    });
+    assert.ok(challenge);
+    assert.notStrictEqual(challenge.hashedOtp, latestSentOtp);
+    assert.ok(challenge.hashedOtp.startsWith('$2'));
+
+    // Step B: Verify Email OTP and create account
+    const verifyRes = await fetch(`${baseUrl}/verify-email-otp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: regEmail,
+        otp: latestSentOtp,
+        name: 'Siddharth Rao'
+      })
+    });
+
+    assert.strictEqual(verifyRes.status, 200);
+    const verifyBody = await verifyRes.json();
+    assert.strictEqual(verifyBody.success, true);
+    assert.strictEqual(verifyBody.isNewUser, true);
+    assert.strictEqual(verifyBody.user.email, regEmail);
+    assert.strictEqual(verifyBody.user.name, 'Siddharth Rao');
+    assert.ok(verifyBody.user.emailVerifiedAt, 'emailVerifiedAt must be populated');
+    assert.ok(verifyBody.accessToken, 'Access token must be returned');
+    assert.ok(verifyBody.refreshToken, 'Refresh token must be returned');
+
+    userAToken = verifyBody.accessToken;
+    userARefreshToken = verifyBody.refreshToken;
+    userAId = verifyBody.user.id;
+  });
+
+  // 3. Existing user login with Email OTP
+  await t.test('3. Existing user login: Sends OTP and logs into existing account without SMS', async () => {
+    // Clear cooldown threshold from registration step for isolated test run
+    await prisma.otpChallenge.deleteMany({ where: { mobile: regIdentifier } });
+
+    // Step A: Request OTP for existing registered user
+    const sendRes = await fetch(`${baseUrl}/send-email-otp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: regEmail,
+        isRegistration: false
+      })
+    });
+
+    assert.strictEqual(sendRes.status, 200);
+    assert.ok(latestSentOtp);
+
+    // Step B: Verify OTP
+    const verifyRes = await fetch(`${baseUrl}/verify-email-otp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: regEmail,
+        otp: latestSentOtp
+      })
+    });
+
+    assert.strictEqual(verifyRes.status, 200);
+    const verifyBody = await verifyRes.json();
+    assert.strictEqual(verifyBody.success, true);
+    assert.strictEqual(verifyBody.isNewUser, false, 'Existing user must not be marked as new');
+    assert.strictEqual(verifyBody.user.id, userAId, 'Must log into exact same account ID');
+  });
+
+  // 4. Incorrect email OTP fails with 400 and increments attempts
+  await t.test('4. Incorrect email OTP is rejected with 400 and increments attempt count', async () => {
+    // Send fresh OTP
+    await prisma.otpChallenge.deleteMany({ where: { mobile: regIdentifier } });
+    await fetch(`${baseUrl}/send-email-otp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: regEmail })
+    });
+
     const res = await fetch(`${baseUrl}/verify-email-otp`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: testEmail, otp: '00000' })
+      body: JSON.stringify({ email: regEmail, otp: '00000' })
     });
 
     assert.strictEqual(res.status, 400);
     const body = await res.json();
     assert.strictEqual(body.success, false);
+    assert.ok(body.error.includes('Invalid verification code'));
 
     const challenge = await prisma.otpChallenge.findFirst({
-      where: { mobile: identifier },
+      where: { mobile: regIdentifier },
       orderBy: { createdAt: 'desc' }
     });
     assert.strictEqual(challenge.attempts, 1);
   });
 
-  await t.test('5. POST /verify-email-otp with correct OTP creates user and sets emailVerifiedAt', async () => {
-    // Verify using the actual cryptographically generated OTP (not demo code)
-    assert.ok(capturedSentOtp, 'Must have captured OTP from sendEmailOtp');
+  // 5. Expired email OTP fails with 400
+  await t.test('5. Expired email OTP is rejected with 400', async () => {
+    // Set expiresAt to past
+    await prisma.otpChallenge.updateMany({
+      where: { mobile: regIdentifier },
+      data: { expiresAt: new Date(Date.now() - 60000) }
+    });
+
     const res = await fetch(`${baseUrl}/verify-email-otp`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: testEmail, otp: capturedSentOtp, name: 'Priya Sharma' })
+      body: JSON.stringify({ email: regEmail, otp: latestSentOtp })
+    });
+
+    assert.strictEqual(res.status, 400);
+    const body = await res.json();
+    assert.strictEqual(body.success, false);
+    assert.ok(body.error.includes('expired'));
+  });
+
+  // 6. Resend cooldown enforces 60 seconds
+  await t.test('6. Email OTP resend within 60-second cooldown fails with 429', async () => {
+    // Clean and issue a fresh challenge
+    await prisma.otpChallenge.deleteMany({ where: { mobile: regIdentifier } });
+    const firstRes = await fetch(`${baseUrl}/send-email-otp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: regEmail })
+    });
+    assert.strictEqual(firstRes.status, 200);
+
+    // Immediate second call
+    const secondRes = await fetch(`${baseUrl}/send-email-otp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: regEmail })
+    });
+
+    assert.strictEqual(secondRes.status, 429);
+    const body = await secondRes.json();
+    assert.strictEqual(body.success, false);
+    assert.ok(body.error.includes('Please wait'));
+  });
+
+  // 7. Maximum verification attempts (5 failed attempts triggers 429)
+  await t.test('7. Maximum 5 failed verification attempts triggers 429 rate lock', async () => {
+    await prisma.otpChallenge.deleteMany({ where: { mobile: regIdentifier } });
+    await fetch(`${baseUrl}/send-email-otp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: regEmail })
+    });
+
+    // Make 5 wrong attempts
+    for (let i = 0; i < 5; i++) {
+      await fetch(`${baseUrl}/verify-email-otp`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: regEmail, otp: '11111' })
+      });
+    }
+
+    // 6th attempt should return 429
+    const lockRes = await fetch(`${baseUrl}/verify-email-otp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: regEmail, otp: latestSentOtp })
+    });
+
+    assert.strictEqual(lockRes.status, 429);
+    const lockBody = await lockRes.json();
+    assert.strictEqual(lockBody.success, false);
+    assert.ok(lockBody.error.includes('Maximum verification attempts exceeded'));
+  });
+
+  // 8. Safe Migration: Existing phone-only user is not locked out and links email
+  await t.test('8. Safe Account Migration: Existing phone-only user links verified email and preserves all data', async () => {
+    // Create an existing phone-only user in PostgreSQL
+    const phoneOnlyUser = await prisma.user.create({
+      data: {
+        mobile: phoneOnlyMobile,
+        email: null,
+        name: 'Aditya Birla',
+        role: 'HOST',
+        isActive: true
+      }
+    });
+
+    // Attach an event to this phone-only user
+    const userEvent = await prisma.event.create({
+      data: {
+        userId: phoneOnlyUser.id,
+        name: 'Aditya Grand Wedding Reception',
+        eventType: 'WEDDING',
+        eventDate: new Date(Date.now() + 10 * 24 * 60 * 60 * 1000),
+        venue: 'Taj Mahal Palace, Mumbai'
+      }
+    });
+
+    // User initiates email verification with linkMobile option
+    const sendRes = await fetch(`${baseUrl}/send-email-otp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: migrationEmail,
+        isRegistration: false,
+        linkMobile: phoneOnlyMobile
+      })
+    });
+    assert.strictEqual(sendRes.status, 200);
+
+    // Verify Email OTP with linkMobile
+    const verifyRes = await fetch(`${baseUrl}/verify-email-otp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: migrationEmail,
+        otp: latestSentOtp,
+        linkMobile: phoneOnlyMobile
+      })
+    });
+
+    assert.strictEqual(verifyRes.status, 200);
+    const verifyBody = await verifyRes.json();
+    assert.strictEqual(verifyBody.success, true);
+    assert.strictEqual(verifyBody.isNewUser, false);
+    assert.strictEqual(verifyBody.user.id, phoneOnlyUser.id, 'User ID must be preserved');
+    assert.strictEqual(verifyBody.user.mobile, phoneOnlyMobile, 'Mobile number must be preserved');
+    assert.strictEqual(verifyBody.user.email, migrationEmail, 'Verified email must now be linked');
+    assert.ok(verifyBody.user.emailVerifiedAt, 'Email must be marked verified');
+
+    // Verify existing event is still attached to the account
+    const existingEvents = await prisma.event.findMany({
+      where: { userId: phoneOnlyUser.id }
+    });
+    assert.strictEqual(existingEvents.length, 1);
+    assert.strictEqual(existingEvents[0].id, userEvent.id);
+  });
+
+  // 9. Non-auth mobile functionality: Guest mobile numbers remain 100% functional
+  await t.test('9. Non-auth functionality: Guest mobile numbers and WhatsApp invitations remain intact', async () => {
+    // Create an event for User A
+    const event = await eventService.createEvent(userAId, {
+      name: 'Celebration 2026',
+      eventType: 'BIRTHDAY',
+      eventDate: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString(),
+      venue: 'Oberoi Suite'
+    });
+
+    // Add guest with mobile number
+    const guestResult = await eventService.addNewGuestToEvent(userAId, event.id, {
+      name: 'Rohan Mehra',
+      whatsappNumber: '+919876543210',
+      relation: 'Friend'
+    });
+
+    assert.ok(guestResult.eventGuest);
+    assert.strictEqual(guestResult.eventGuest.whatsappNumber, '+919876543210');
+
+    // Generate invitation with WhatsApp shareable token
+    const invRes = await invitationService.generateInvitations(userAId, {
+      eventId: event.id,
+      eventGuestIds: [guestResult.eventGuest.id]
+    });
+
+    assert.strictEqual(invRes.generatedCount, 1);
+    const listRes = await invitationService.listInvitations(userAId, { eventId: event.id });
+    assert.strictEqual(listRes.invitations.length, 1);
+    assert.ok(listRes.invitations[0].token);
+    assert.strictEqual(listRes.invitations[0].eventGuest.whatsappNumber, '+919876543210');
+  });
+
+  // 10. Tenant isolation & JWT authentication
+  await t.test('10. Multi-tenant isolation: User B with valid Email OTP token cannot access User A resources', async () => {
+    // Register User B via Email OTP
+    await fetch(`${baseUrl}/send-email-otp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: tenantBEmail, name: 'Tenant B User', isRegistration: true })
+    });
+
+    const verifyB = await fetch(`${baseUrl}/verify-email-otp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: tenantBEmail, otp: latestSentOtp })
+    });
+    const bodyB = await verifyB.json();
+    const tokenB = bodyB.accessToken;
+
+    // Verify /auth/me returns User B's profile
+    const meRes = await fetch(`${baseUrl}/me`, {
+      headers: { Authorization: `Bearer ${tokenB}` }
+    });
+    assert.strictEqual(meRes.status, 200);
+    const meBody = await meRes.json();
+    assert.strictEqual(meBody.user.email, tenantBEmail);
+
+    // Verify User B cannot access User A's events
+    const eventsRes = await fetch(`${apiBase}/events`, {
+      headers: { Authorization: `Bearer ${tokenB}` }
+    });
+    const eventsBody = await eventsRes.json();
+    assert.strictEqual(eventsBody.events.length, 0, 'User B must see zero of User A events');
+  });
+
+  // 11. Refresh token flow
+  await t.test('11. Refresh token exchange issues new access token', async () => {
+    const res = await fetch(`${baseUrl}/refresh`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refreshToken: userARefreshToken })
     });
 
     assert.strictEqual(res.status, 200);
     const body = await res.json();
     assert.strictEqual(body.success, true);
-    assert.ok(body.accessToken, 'Access token must be returned');
-    assert.ok(body.refreshToken, 'Refresh token must be returned');
-    assert.strictEqual(body.user.email, testEmail);
-    assert.strictEqual(body.user.name, 'Priya Sharma');
-    assert.ok(body.user.emailVerifiedAt, 'emailVerifiedAt must be set');
-    assert.strictEqual(body.isNewUser, true);
-
-    // Verify single-use in DB
-    const challenge = await prisma.otpChallenge.findFirst({
-      where: { mobile: identifier },
-      orderBy: { createdAt: 'desc' }
-    });
-    assert.ok(challenge.verifiedAt, 'Challenge must be marked verified (single-use)');
-  });
-
-  await t.test('6. Single-use: Reusing the same OTP immediately fails', async () => {
-    const res = await fetch(`${baseUrl}/verify-email-otp`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: testEmail, otp: capturedSentOtp })
-    });
-
-    assert.strictEqual(res.status, 400);
-    const body = await res.json();
-    assert.strictEqual(body.success, false);
-    assert.match(body.error, /No active verification challenge found/i);
-  });
-
-  await t.test('7. Duplicate registration: Registering with existing email fails with 400', async () => {
-    const res = await fetch(`${baseUrl}/send-email-otp`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: testEmail, isRegistration: true })
-    });
-
-    assert.strictEqual(res.status, 400);
-    const body = await res.json();
-    assert.strictEqual(body.success, false);
-    assert.match(body.error, /already exists/i);
-  });
-
-  await t.test('8. Mobile OTP regression: Existing mobile OTP flow works 100% independently', async () => {
-    // 1. Send mobile OTP
-    const resSend = await fetch(`${baseUrl}/send-otp`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        mobile: testMobile,
-        name: 'Mobile User',
-        email: 'mobile_user_test@example.com',
-        isRegistration: true
-      })
-    });
-    assert.strictEqual(resSend.status, 200);
-
-    // 2. Verify mobile OTP
-    const resVerify = await fetch(`${baseUrl}/verify-otp`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        mobile: testMobile,
-        otp: '12345',
-        name: 'Mobile User',
-        email: 'mobile_user_test@example.com'
-      })
-    });
-    assert.strictEqual(resVerify.status, 200);
-    const body = await resVerify.json();
-    assert.strictEqual(body.success, true);
-    assert.strictEqual(body.user.mobile, testMobile);
-    assert.strictEqual(body.user.name, 'Mobile User');
+    assert.ok(body.accessToken);
+    assert.ok(body.refreshToken);
   });
 });

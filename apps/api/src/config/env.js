@@ -38,6 +38,8 @@ export const config = {
     refreshExpiresIn: process.env.REFRESH_TOKEN_EXPIRES_IN || '7d'
   },
   otp: {
+    // Mobile OTP is temporarily disabled pending Indian DLT / SMS provider registration
+    mobileAuthEnabled: process.env.MOBILE_AUTH_ENABLED === 'true',
     // Strictly disable demo OTP in production mode
     enableDemoOtp: process.env.NODE_ENV === 'production' ? false : process.env.ENABLE_DEMO_OTP === 'true',
     demoOtp: process.env.DEMO_OTP || '12345',

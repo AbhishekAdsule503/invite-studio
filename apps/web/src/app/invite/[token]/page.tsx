@@ -21,6 +21,7 @@ export default function InviteeRsvpPage({ params }: PageProps) {
 
   const [rsvpStatus, setRsvpStatus] = useState<'IN' | 'OUT' | null>(null);
   const [companionCount, setCompanionCount] = useState<number>(0);
+  const [attendeeCount, setAttendeeCount] = useState<number>(1);
   const [submitted, setSubmitted] = useState(false);
   const [submittingRsvp, setSubmittingRsvp] = useState(false);
   const [rsvpFeedback, setRsvpFeedback] = useState<string>('');
@@ -40,8 +41,12 @@ export default function InviteeRsvpPage({ params }: PageProps) {
           setRsvpStatus(data.rsvpStatus);
           setSubmitted(true);
         }
-        if (typeof data.companionCount === 'number') {
+        if (typeof data.attendeeCount === 'number' && data.attendeeCount > 0) {
+          setAttendeeCount(data.attendeeCount);
+          setCompanionCount(Math.max(0, data.attendeeCount - 1));
+        } else if (typeof data.companionCount === 'number') {
           setCompanionCount(data.companionCount);
+          setAttendeeCount(data.companionCount + 1);
         }
       })
       .catch((err: unknown) => {
@@ -63,15 +68,25 @@ export default function InviteeRsvpPage({ params }: PageProps) {
     setSubmittingRsvp(true);
     setRsvpError('');
     try {
-      const finalCount = count !== undefined ? count : companionCount;
+      let resolvedAttendees = 0;
+      if (choice === 'IN') {
+        if (count !== undefined && count !== null) {
+          resolvedAttendees = Math.max(1, count);
+        } else {
+          resolvedAttendees = Math.max(1, attendeeCount || companionCount + 1 || 1);
+        }
+      } else {
+        resolvedAttendees = 0;
+      }
+
       const res = await invitationService.submitPublicRsvp(token, {
         status: choice,
-        companionCount: choice === 'IN' ? finalCount : 0
+        attendeeCount: resolvedAttendees,
+        companionCount: choice === 'IN' ? Math.max(0, resolvedAttendees - 1) : 0
       });
       setRsvpStatus(choice);
-      if (choice === 'IN') {
-        setCompanionCount(finalCount);
-      }
+      setAttendeeCount(resolvedAttendees);
+      setCompanionCount(choice === 'IN' ? Math.max(0, resolvedAttendees - 1) : 0);
       setSubmitted(true);
       setRsvpFeedback(res.message);
     } catch (err: unknown) {
@@ -139,7 +154,9 @@ export default function InviteeRsvpPage({ params }: PageProps) {
       rsvpFeedback={rsvpFeedback}
       rsvpError={rsvpError}
       companionCount={companionCount}
+      attendeeCount={attendeeCount}
       setCompanionCount={setCompanionCount}
+      setAttendeeCount={setAttendeeCount}
       onRsvp={handleRsvp}
       onChangeResponse={() => setSubmitted(false)}
     />

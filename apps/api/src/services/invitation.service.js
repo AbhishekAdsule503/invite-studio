@@ -431,6 +431,7 @@ export class InvitationService {
           select: {
             status: true,
             companionCount: true,
+            attendeeCount: true,
             respondedAt: true
           }
         }
@@ -524,7 +525,8 @@ export class InvitationService {
       template: invitation.template,
       designKey,
       rsvpStatus: invitation.rsvpResponse ? invitation.rsvpResponse.status : null,
-      companionCount: invitation.rsvpResponse ? invitation.rsvpResponse.companionCount : 0
+      companionCount: invitation.rsvpResponse ? invitation.rsvpResponse.companionCount : 0,
+      attendeeCount: invitation.rsvpResponse ? invitation.rsvpResponse.attendeeCount : 0
     };
   }
 }

@@ -227,6 +227,7 @@ model RsvpResponse {
   invitationId    String       @unique
   status          RsvpStatus
   companionCount  Int          @default(0)
+  attendeeCount   Int          @default(1)
   respondedAt     DateTime     @default(now())
   updatedAt       DateTime     @updatedAt
 

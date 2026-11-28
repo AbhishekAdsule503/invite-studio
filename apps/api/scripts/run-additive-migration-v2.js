@@ -83,7 +83,11 @@ export async function runAdditiveMigrationV2() {
     );`,
 
     `CREATE INDEX IF NOT EXISTS "AutomatedWhatsAppLog_userId_billingPeriodStart_idx" ON "AutomatedWhatsAppLog"("userId", "billingPeriodStart");`,
-    `CREATE INDEX IF NOT EXISTS "AutomatedWhatsAppLog_status_idx" ON "AutomatedWhatsAppLog"("status");`
+    `CREATE INDEX IF NOT EXISTS "AutomatedWhatsAppLog_status_idx" ON "AutomatedWhatsAppLog"("status");`,
+
+    // 7. Additive columns for RsvpResponse (Total Attending Guests tracking)
+    `ALTER TABLE "RsvpResponse" ADD COLUMN IF NOT EXISTS "attendeeCount" INTEGER NOT NULL DEFAULT 1;`,
+    `UPDATE "RsvpResponse" SET "attendeeCount" = CASE WHEN "status" = 'OUT' THEN 0 ELSE GREATEST(1, "companionCount" + 1) END WHERE "attendeeCount" = 1 OR "status" = 'OUT';`
   ];
 
   for (const sql of statements) {

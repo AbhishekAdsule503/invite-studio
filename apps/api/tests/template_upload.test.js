@@ -23,9 +23,8 @@ test('Template Upload & Custom Invitation Design Integration Test Suite', async 
   await prisma.otpChallenge.deleteMany({ where: { mobile: { in: [hostMobile, otherMobile] } } });
   await prisma.user.deleteMany({ where: { mobile: { in: [hostMobile, otherMobile] } } });
 
-  // 1. Authenticate Host
-  await authService.requestOtp(hostMobile);
-  const hostAuth = await authService.verifyOtpAndLogin(hostMobile, '12345', { name: 'Host Tester' });
+  // 1. Authenticate Host via test session
+  const hostAuth = await authService.createTestSession(`template_host_${Date.now()}@example.com`, { name: 'Host Tester' });
   const hostToken = hostAuth.accessToken;
 
   // 2. Authenticate non-HOST user (simulate a user with another role if applicable)
