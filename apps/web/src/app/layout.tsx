@@ -73,8 +73,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${inter.variable} ${plusJakarta.variable} ${cormorant.variable} scroll-smooth`}>
-      <body className="min-h-screen bg-surface-ivory text-charcoal-900 antialiased flex flex-col justify-between selection:bg-brand-100 selection:text-brand-900">
+    <html lang="en" className={`${inter.variable} ${plusJakarta.variable} ${cormorant.variable} scroll-smooth overflow-x-hidden`}>
+      <body className="min-h-screen bg-surface-ivory text-charcoal-900 antialiased flex flex-col justify-between selection:bg-brand-100 selection:text-brand-900 overflow-x-hidden">
         <AuthProvider>
           <Navbar />
           <main className="flex-1 flex flex-col">{children}</main>

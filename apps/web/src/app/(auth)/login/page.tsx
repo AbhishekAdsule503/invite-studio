@@ -77,7 +77,9 @@ export default function LoginPage() {
           'pending_registration',
           JSON.stringify({
             name: cleanName,
-            email: cleanEmail
+            email: cleanEmail,
+            otpSentAt: Date.now(),
+            cooldownSeconds: response.resendCooldownSeconds || 60
           })
         );
       }
@@ -94,7 +96,7 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="flex-1 flex items-center justify-center p-4 sm:p-6 my-auto">
+    <div className="flex-1 flex items-center justify-center p-3 sm:p-6 my-auto">
       <Card className="w-full max-w-md shadow-lg border-surface-border bg-surface-card">
         <CardHeader className="text-center pb-2">
           <div className="mx-auto w-14 h-14 rounded-2xl bg-[#380C19] border border-[#D8B66E]/40 flex items-center justify-center p-1.5 mb-3 shadow-sm shadow-[#380C19]/25">

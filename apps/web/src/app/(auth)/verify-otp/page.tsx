@@ -7,6 +7,7 @@ import { CheckCircle2, ArrowLeft, Mail, AlertCircle, RefreshCw } from 'lucide-re
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/Card';
+import { cn } from '@/lib/utils';
 import { authService } from '@/services/auth.service';
 import { useAuth } from '@/features/auth/AuthContext';
 
@@ -23,7 +24,24 @@ function VerifyOtpContent() {
   const [loading, setLoading] = useState(false);
   const [resending, setResending] = useState(false);
   const [resendSuccess, setResendSuccess] = useState('');
-  const [countdown, setCountdown] = useState(60);
+  const [countdown, setCountdown] = useState<number>(() => {
+    if (typeof window !== 'undefined') {
+      const stored = sessionStorage.getItem('pending_registration');
+      if (stored) {
+        try {
+          const parsed = JSON.parse(stored);
+          if (parsed.otpSentAt) {
+            const elapsed = Math.floor((Date.now() - parsed.otpSentAt) / 1000);
+            const cooldown = parsed.cooldownSeconds || 60;
+            return Math.max(0, cooldown - elapsed);
+          }
+        } catch {
+          // ignore parse errors
+        }
+      }
+    }
+    return 60;
+  });
 
   useEffect(() => {
     if (!email && typeof window !== 'undefined') {
@@ -42,10 +60,11 @@ function VerifyOtpContent() {
   }, [email]);
 
   useEffect(() => {
-    if (countdown > 0) {
-      const timer = setTimeout(() => setCountdown(countdown - 1), 1000);
-      return () => clearTimeout(timer);
-    }
+    if (countdown <= 0) return;
+    const timer = setTimeout(() => {
+      setCountdown((prev) => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    return () => clearTimeout(timer);
   }, [countdown]);
 
   const handleVerify = async (e: React.FormEvent) => {
@@ -123,7 +142,19 @@ function VerifyOtpContent() {
       const res = await authService.sendEmailOtp(email, {
         name: regData?.name
       });
-      setCountdown(res.resendCooldownSeconds || 60);
+      const newCooldown = res.resendCooldownSeconds || 60;
+      setCountdown(newCooldown);
+      if (typeof window !== 'undefined') {
+        sessionStorage.setItem(
+          'pending_registration',
+          JSON.stringify({
+            ...(regData || {}),
+            email,
+            otpSentAt: Date.now(),
+            cooldownSeconds: newCooldown
+          })
+        );
+      }
       setResendSuccess('A new 5-digit verification code has been dispatched to your email.');
     } catch (err: unknown) {
       const errorMsg =
@@ -177,7 +208,10 @@ function VerifyOtpContent() {
           />
 
           {resendSuccess && (
-            <p className="text-xs text-emerald-600 font-medium text-center">{resendSuccess}</p>
+            <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-700 font-medium flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+              <span>{resendSuccess}</span>
+            </div>
           )}
 
           <Button type="submit" className="w-full" size="md" isLoading={loading}>
@@ -196,10 +230,20 @@ function VerifyOtpContent() {
             type="button"
             disabled={countdown > 0 || resending}
             onClick={handleResend}
-            className="text-charcoal-600 hover:text-charcoal-900 font-medium disabled:opacity-50 cursor-pointer flex items-center gap-1"
+            className={cn(
+              'font-semibold flex items-center gap-1.5 transition-colors',
+              countdown > 0 || resending
+                ? 'opacity-50 cursor-not-allowed pointer-events-none text-charcoal-400'
+                : 'text-brand-600 hover:text-brand-800 cursor-pointer'
+            )}
+            aria-disabled={countdown > 0 || resending}
           >
-            {resending && <RefreshCw className="w-3 h-3 animate-spin" />}
-            {countdown > 0 ? `Resend code in ${countdown}s` : resending ? 'Sending...' : 'Resend Code'}
+            {resending && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
+            {resending
+              ? 'Sending OTP...'
+              : countdown > 0
+              ? `Resend OTP in ${countdown}s`
+              : 'Resend OTP'}
           </button>
         </div>
       </CardContent>
@@ -209,7 +253,7 @@ function VerifyOtpContent() {
 
 export default function VerifyOtpPage() {
   return (
-    <div className="flex-1 flex items-center justify-center p-4 sm:p-6 my-auto">
+    <div className="flex-1 flex items-center justify-center p-3 sm:p-6 my-auto">
       <Suspense fallback={<div className="text-sm text-charcoal-500">Loading verification...</div>}>
         <VerifyOtpContent />
       </Suspense>

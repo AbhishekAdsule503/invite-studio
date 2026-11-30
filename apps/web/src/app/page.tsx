@@ -418,9 +418,9 @@ export default function LandingPage() {
             {/* Right Mockup Column */}
             <div className="lg:col-span-5 relative flex items-center justify-center">
               {/* Main Invitation Card Mockup */}
-              <div className="relative w-full max-w-[340px] sm:max-w-[380px] rounded-3xl bg-[#1F0710] border-2 border-[#D8B66E]/40 p-6 sm:p-7 shadow-2xl shadow-black/60 transform rotate-1 hover:rotate-0 transition-transform duration-300">
+              <div className="relative w-full max-w-[280px] xs:max-w-[330px] sm:max-w-[380px] rounded-3xl bg-[#1F0710] border-2 border-[#D8B66E]/40 p-5 sm:p-7 shadow-2xl shadow-black/60 transform rotate-1 hover:rotate-0 transition-transform duration-300">
                 {/* Gilded Inner Border with Corner Accents */}
-                <div className="border border-[#D8B66E]/30 rounded-2xl p-6 sm:p-7 text-center relative space-y-4 bg-gradient-to-b from-[#280A15] to-[#18040C]">
+                <div className="border border-[#D8B66E]/30 rounded-2xl p-5 sm:p-7 text-center relative space-y-4 bg-gradient-to-b from-[#280A15] to-[#18040C]">
                   {/* Corner Diamond Flourishes */}
                   <span className="absolute top-2 left-2 text-[10px] text-[#D8B66E]/60">&lowast;</span>
                   <span className="absolute top-2 right-2 text-[10px] text-[#D8B66E]/60">&lowast;</span>
@@ -460,8 +460,8 @@ export default function LandingPage() {
                 </div>
               </div>
 
-              {/* Floating UI Element 1: WhatsApp Sharing (Top Right) */}
-              <div className="absolute -top-4 -right-2 sm:-right-4 bg-white text-[#34232B] rounded-2xl p-3 shadow-xl border border-[#E9DED1] flex items-center space-x-3 max-w-[210px] animate-in fade-in duration-300">
+              {/* Floating UI Element 1: WhatsApp Sharing (Top Right - hidden on mobile to prevent overflow) */}
+              <div className="hidden sm:flex absolute -top-4 -right-2 sm:-right-4 bg-white text-[#34232B] rounded-2xl p-3 shadow-xl border border-[#E9DED1] items-center space-x-3 max-w-[210px] animate-in fade-in duration-300">
                 <div className="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
                   <MessageSquare className="w-4 h-4" />
                 </div>
@@ -471,8 +471,8 @@ export default function LandingPage() {
                 </div>
               </div>
 
-              {/* Floating UI Element 2: RSVP Confirmed (Bottom Left) */}
-              <div className="absolute -bottom-5 -left-2 sm:-left-4 bg-white text-[#34232B] rounded-2xl p-3.5 shadow-xl border border-[#E9DED1] flex items-center space-x-3 max-w-[220px]">
+              {/* Floating UI Element 2: RSVP Confirmed (Bottom Left - hidden on mobile to prevent overflow) */}
+              <div className="hidden sm:flex absolute -bottom-5 -left-2 sm:-left-4 bg-white text-[#34232B] rounded-2xl p-3.5 shadow-xl border border-[#E9DED1] items-center space-x-3 max-w-[220px]">
                 <div className="w-8 h-8 rounded-xl bg-[#FAF5F6] text-[#401526] flex items-center justify-center shrink-0">
                   <UserCheck className="w-4 h-4 text-[#401526]" />
                 </div>
@@ -959,7 +959,7 @@ export default function LandingPage() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
             {/* Phone Mockup (Left) */}
             <div className="lg:col-span-5 flex justify-center">
-              <div className="w-full max-w-[300px] sm:max-w-[320px] rounded-[40px] bg-[#1F0710] border-4 border-[#34232B] p-3 shadow-2xl shadow-black/30">
+              <div className="w-full max-w-[275px] xs:max-w-[300px] sm:max-w-[320px] rounded-[40px] bg-[#1F0710] border-4 border-[#34232B] p-3 shadow-2xl shadow-black/30">
                 <div className="rounded-[32px] bg-[#2A0814] p-5 text-center text-white space-y-4 border border-[#D8B66E]/30">
                   <div className="w-16 h-1 bg-[#380C19] rounded-full mx-auto" />
                   <span className="text-[9px] uppercase tracking-[0.2em] text-[#D8B66E] block">
@@ -1390,18 +1390,18 @@ export default function LandingPage() {
 
             {/* Monthly / Yearly Billing Toggle */}
             <div className="pt-2 flex items-center justify-center">
-              <div className="bg-[#FFFDFC] p-1.5 rounded-full border border-[#E9DED1] inline-flex items-center space-x-1 shadow-xs">
+              <div className="bg-[#FFFDFC] p-1 sm:p-1.5 rounded-full border border-[#E9DED1] inline-flex items-center space-x-0.5 sm:space-x-1 shadow-xs max-w-full">
                 <button
                   type="button"
                   onClick={() => setPricingCycle('YEARLY')}
-                  className={`px-5 py-2 rounded-full text-xs font-semibold transition-all ${
+                  className={`px-3 sm:px-5 py-1.5 sm:py-2 rounded-full text-[11px] sm:text-xs font-semibold transition-all ${
                     pricingCycle === 'YEARLY'
                       ? 'bg-[#401526] text-white shadow-xs'
                       : 'text-[#6E5E65] hover:text-[#34232B]'
                   }`}
                 >
                   <span>Yearly Billing</span>
-                  <span className="ml-1.5 text-[10px] text-[#D8B66E] font-bold uppercase">
+                  <span className="ml-1 sm:ml-1.5 text-[9px] sm:text-[10px] text-[#D8B66E] font-bold uppercase">
                     Save ~30%
                   </span>
                 </button>
@@ -1409,7 +1409,7 @@ export default function LandingPage() {
                 <button
                   type="button"
                   onClick={() => setPricingCycle('MONTHLY')}
-                  className={`px-5 py-2 rounded-full text-xs font-semibold transition-all ${
+                  className={`px-3 sm:px-5 py-1.5 sm:py-2 rounded-full text-[11px] sm:text-xs font-semibold transition-all ${
                     pricingCycle === 'MONTHLY'
                       ? 'bg-[#401526] text-white shadow-xs'
                       : 'text-[#6E5E65] hover:text-[#34232B]'
@@ -1432,7 +1432,7 @@ export default function LandingPage() {
               return (
                 <div
                   key={p.id}
-                  className={`p-8 rounded-3xl bg-[#FFFDFC] border transition-all flex flex-col justify-between ${
+                  className={`p-6 sm:p-8 rounded-3xl bg-[#FFFDFC] border transition-all flex flex-col justify-between ${
                     p.isPopular
                       ? 'border-[#5C2032] ring-2 ring-[#5C2032]/20 shadow-xl relative'
                       : 'border-[#E9DED1] hover:border-[#D8B66E]'
