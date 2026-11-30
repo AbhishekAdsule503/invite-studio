@@ -28,9 +28,7 @@ export function Navbar() {
 
   const navLinks = [
     { href: '/#hero', label: 'Home' },
-    { href: '/#features', label: 'Features' },
     { href: '/#how-it-works', label: 'How It Works' },
-    { href: '/#occasions', label: 'Occasions' },
     { href: '/#guest-management', label: 'Guest Management' },
     { href: '/#pricing', label: 'Pricing' },
     { href: '/#about', label: 'About Us' }
