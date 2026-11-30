@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import Image from 'next/image';
 import { Menu, Sparkles, LogOut, ShieldCheck } from 'lucide-react';
 import { useAuth } from '@/features/auth/AuthContext';
 import { Sidebar } from '@/components/layout/Sidebar';
@@ -80,11 +81,17 @@ export default function DashboardLayout({
           </button>
 
           <div className="flex items-center space-x-2">
-            <div className="w-7 h-7 rounded-lg bg-gradient-to-tr from-brand-700 to-brand-500 flex items-center justify-center text-white">
-              <Sparkles className="w-3.5 h-3.5 text-brand-accent" />
+            <div className="w-7 h-7 rounded-lg bg-[#380C19] border border-[#D8B66E]/40 flex items-center justify-center p-0.5">
+              <Image
+                src="/brand/logo.png"
+                alt="A Social Toolkit Logo"
+                width={24}
+                height={16}
+                className="object-contain"
+              />
             </div>
             <span className="font-display font-bold text-sm text-charcoal-900">
-              INVITE STUDIO
+              A Social Toolkit
             </span>
           </div>
 

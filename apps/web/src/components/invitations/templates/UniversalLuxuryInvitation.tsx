@@ -157,13 +157,13 @@ export function UniversalLuxuryInvitation({
           {/* 1. Brand Identity & Monogram Seal */}
           <header className="flex flex-col items-center">
             <div className="w-12 h-12 rounded-full border border-[#D8B66E] bg-[#401526] text-[#D8B66E] flex items-center justify-center shadow-sm">
-              <span className="font-serif italic text-xl font-normal select-none">I</span>
+              <span className="font-serif italic text-xl font-normal select-none">A</span>
             </div>
             <div className="mt-3 text-[10px] tracking-[0.35em] uppercase text-[#34232B] font-semibold">
-              INVITE STUDIO
+              A SOCIAL TOOLKIT
             </div>
             <div className="text-[9px] tracking-[0.24em] uppercase text-[#B8944F] font-medium mt-0.5">
-              LUXE CELEBRATIONS
+              SOCIAL MANAGEMENT PLATFORM
             </div>
 
             <div className="mt-3 flex items-center gap-2 text-[#887A78]">
@@ -444,7 +444,7 @@ export function UniversalLuxuryInvitation({
               </span>
             </div>
             <div className="text-[10px] tracking-[0.25em] uppercase text-[#887A78] font-medium pt-1">
-              INVITE STUDIO &middot; BESPOKE DIGITAL INVITATIONS
+              A SOCIAL TOOLKIT &middot; DIGITAL INVITATIONS
             </div>
           </footer>
         </div>

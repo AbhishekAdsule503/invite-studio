@@ -30,7 +30,7 @@ export default function AdminSettingsPage() {
   // Form states
   const [trialDuration, setTrialDuration] = useState('30');
   const [gracePeriod, setGracePeriod] = useState('7');
-  const [supportEmail, setSupportEmail] = useState('support@invitestudio.in');
+  const [supportEmail, setSupportEmail] = useState('support@asocialtoolkit.com');
   const [supportPhone, setSupportPhone] = useState('+91 98765 43210');
   const [currency, setCurrency] = useState('INR');
   const [gatewayMode, setGatewayMode] = useState('sandbox');

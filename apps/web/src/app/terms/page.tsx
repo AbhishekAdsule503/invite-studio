@@ -23,7 +23,7 @@ export default function TermsConditionsPage() {
             Terms &amp; Conditions
           </h1>
           <p className="text-xs text-[#887A78] mt-1">
-            Last updated: November 2026 &bull; INVITE STUDIO
+            Last updated: November 2026 &bull; A Social Toolkit
           </p>
         </div>
 
@@ -31,21 +31,21 @@ export default function TermsConditionsPage() {
           <section className="space-y-2">
             <h2 className="font-serif font-bold text-xl text-[#34232B]">1. Acceptance of Terms</h2>
             <p>
-              By signing up for or using INVITE STUDIO, you agree to comply with and be bound by these Terms and Conditions. These terms govern your use of our digital invitation creation, guest management, and RSVP services.
+              By signing up for or using A Social Toolkit, you agree to comply with and be bound by these Terms and Conditions. These terms govern your use of our digital invitation creation, guest management, and RSVP services.
             </p>
           </section>
 
           <section className="space-y-2">
             <h2 className="font-serif font-bold text-xl text-[#34232B]">2. Account Registration &amp; Security</h2>
             <p>
-              You agree to provide accurate mobile or email details when logging in via one-time verification. You are responsible for safeguarding your session tokens and ensuring that unauthorized individuals do not access your host dashboard.
+              You agree to provide accurate email details when logging in via one-time verification. You are responsible for safeguarding your session tokens and ensuring that unauthorized individuals do not access your host dashboard.
             </p>
           </section>
 
           <section className="space-y-2">
             <h2 className="font-serif font-bold text-xl text-[#34232B]">3. Responsible Use of Guest Data &amp; WhatsApp Sharing</h2>
             <p>
-              Hosts are solely responsible for ensuring they possess legitimate consent to contact the guest numbers uploaded to the platform. INVITE STUDIO provides click-to-chat utility links for direct host-to-guest messaging; we do not spam or perform illegal robocalling.
+              Hosts are solely responsible for ensuring they possess legitimate consent to contact the guest numbers uploaded to the platform. A Social Toolkit provides click-to-chat utility links for direct host-to-guest messaging; we do not spam or perform illegal robocalling.
             </p>
           </section>
 
@@ -59,7 +59,7 @@ export default function TermsConditionsPage() {
           <section className="space-y-2">
             <h2 className="font-serif font-bold text-xl text-[#34232B]">5. Intellectual Property</h2>
             <p>
-              The INVITE STUDIO brand, layout, design assets, and invitation typography systems are proprietary. User-uploaded event photos, logos, and custom invitation graphics remain the property of the host.
+              The A Social Toolkit brand, layout, design assets, and invitation typography systems are proprietary. User-uploaded event photos, logos, and custom invitation graphics remain the property of the host.
             </p>
           </section>
         </div>

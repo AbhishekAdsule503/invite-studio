@@ -23,7 +23,7 @@ export default function PrivacyPolicyPage() {
             Privacy Policy
           </h1>
           <p className="text-xs text-[#887A78] mt-1">
-            Last updated: November 2026 &bull; INVITE STUDIO Atelier of Celebrations
+            Last updated: November 2026 &bull; A Social Toolkit
           </p>
         </div>
 
@@ -31,14 +31,14 @@ export default function PrivacyPolicyPage() {
           <section className="space-y-2">
             <h2 className="font-serif font-bold text-xl text-[#34232B]">1. Our Core Privacy Philosophy</h2>
             <p>
-              At INVITE STUDIO, we believe that celebratory invitations should bring people together without compromising the privacy of hosts or their guests. We do not sell guest data, run third-party advertising trackers, or expose cross-guest RSVP lists.
+              At A Social Toolkit, we believe that celebratory invitations should bring people together without compromising the privacy of hosts or their guests. We do not sell guest data, run third-party advertising trackers, or expose cross-guest RSVP lists.
             </p>
           </section>
 
           <section className="space-y-2">
             <h2 className="font-serif font-bold text-xl text-[#34232B]">2. Strict Aggregate RSVP Protection</h2>
             <p>
-              By default, INVITE STUDIO strictly enforces aggregate attendance reporting. Individual guest RSVP responses (Attending vs. Not Attending) are aggregated into overall counts for the host, ensuring guests can respond honestly without fear of social scrutiny or public tracking.
+              By default, A Social Toolkit strictly enforces aggregate attendance reporting. Individual guest RSVP responses (Attending vs. Not Attending) are aggregated into overall counts for the host, ensuring guests can respond honestly without fear of social scrutiny or public tracking.
             </p>
           </section>
 
@@ -69,7 +69,7 @@ export default function PrivacyPolicyPage() {
           <section className="space-y-2">
             <h2 className="font-serif font-bold text-xl text-[#34232B]">6. Contact Privacy Team</h2>
             <p>
-              For inquiries regarding data erasure, account deletion, or privacy governance, please submit a support ticket from your host dashboard or contact <span className="font-mono text-[#401526]">support@invitestudio.in</span>.
+              For inquiries regarding data erasure, account deletion, or privacy governance, please submit a support ticket from your host dashboard or contact <span className="font-mono text-[#401526]">support@asocialtoolkit.com</span>.
             </p>
           </section>
         </div>

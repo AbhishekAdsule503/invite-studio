@@ -1,6 +1,6 @@
-# INVITE STUDIO - Project Setup Guide
+# A Social Toolkit - Project Setup Guide
 
-This guide covers setting up INVITE STUDIO locally and configuring the PostgreSQL database with Prisma.
+This guide covers setting up A Social Toolkit locally and configuring the PostgreSQL database with Prisma.
 
 ---
 
@@ -13,7 +13,7 @@ This guide covers setting up INVITE STUDIO locally and configuring the PostgreSQ
 
 ## 2. PostgreSQL Connection Configuration
 
-INVITE STUDIO uses **Prisma ORM** with **PostgreSQL**.
+A Social Toolkit uses **Prisma ORM** with **PostgreSQL**.
 
 ### Option A: Online Database (Recommended)
 1. **Neon Serverless PostgreSQL** ([neon.tech](https://neon.tech)):

@@ -1,4 +1,4 @@
-# INVITE STUDIO
+# A Social Toolkit
 
 > **"Create. Invite. Celebrate."**  
 > A premium, modern, multi-tenant invitation and guest management SaaS platform.

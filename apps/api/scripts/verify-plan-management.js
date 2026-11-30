@@ -6,7 +6,7 @@ import * as adminController from '../src/modules/admin/admin.controller.js';
 
 async function runVerification() {
   console.log('====================================================');
-  console.log('INVITE STUDIO: SUBSCRIPTION & PLAN MANAGEMENT AUDIT');
+  console.log('A SOCIAL TOOLKIT: SUBSCRIPTION & PLAN MANAGEMENT AUDIT');
   console.log('====================================================\n');
 
   let passedTests = 0;

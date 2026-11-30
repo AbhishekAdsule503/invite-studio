@@ -20,7 +20,7 @@ const __dirname = path.dirname(__filename);
 const LOCAL_UPLOADS_DIR = path.resolve(__dirname, '../uploads');
 
 async function main() {
-  console.log('--- INVITE STUDIO: Local Uploads to Supabase Storage Migration ---');
+  console.log('--- A SOCIAL TOOLKIT: Local Uploads to Supabase Storage Migration ---');
 
   if (!storageService.isSupabaseActive()) {
     console.warn('[ABORTED] Supabase Storage credentials are not configured in environment.');

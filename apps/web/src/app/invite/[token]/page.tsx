@@ -132,7 +132,7 @@ export default function InviteeRsvpPage({ params }: PageProps) {
           <div className="pt-2 flex flex-col sm:flex-row gap-2 justify-center">
             <Link href="/" className="inline-block">
               <Button variant="outline" size="sm" className="w-full text-xs border-[#e9ded1] text-[#401526]">
-                Go to INVITE STUDIO
+                Go to A Social Toolkit
               </Button>
             </Link>
           </div>

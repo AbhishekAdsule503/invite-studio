@@ -9,7 +9,7 @@ router.get('/', async (_req, res) => {
 
   const healthData = {
     status: dbStatus.ok ? 'healthy' : 'degraded',
-    app: 'INVITE STUDIO API',
+    app: 'A Social Toolkit API',
     version: '1.0.0',
     environment: config.env,
     timestamp: new Date().toISOString(),

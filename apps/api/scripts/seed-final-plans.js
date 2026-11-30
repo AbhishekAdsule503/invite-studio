@@ -1,7 +1,7 @@
 import prisma from '../src/database/prisma.js';
 
 export async function seedFinalPlans() {
-  console.log('--- INVITE STUDIO: Seeding Final 4-Tier Subscription Catalog ---');
+  console.log('--- A SOCIAL TOOLKIT: Seeding Final Subscription Catalog ---');
 
   const plansData = [
     {

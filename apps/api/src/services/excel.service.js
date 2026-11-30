@@ -10,7 +10,7 @@ export class ExcelService {
    */
   async generateTemplate() {
     const workbook = new ExcelJS.Workbook();
-    workbook.creator = 'INVITE STUDIO';
+    workbook.creator = 'A Social Toolkit';
     workbook.created = new Date();
 
     const sheet = workbook.addWorksheet('Guest Import Template', {
@@ -292,7 +292,7 @@ export class ExcelService {
     });
 
     const workbook = new ExcelJS.Workbook();
-    workbook.creator = 'INVITE STUDIO';
+    workbook.creator = 'A Social Toolkit';
     workbook.created = new Date();
 
     const sheet = workbook.addWorksheet('My Guests', {

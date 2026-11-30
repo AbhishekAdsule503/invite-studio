@@ -62,8 +62,8 @@ export function AnniversaryTemplate({
   const currentAttendees = attendeeCount && attendeeCount > 0
     ? attendeeCount
     : companionCount > 0
-    ? companionCount + 1
-    : 1;
+      ? companionCount + 1
+      : 1;
 
   const titleInfo = parseAnniversaryTitle(invitation.eventName);
 
@@ -127,7 +127,7 @@ export function AnniversaryTemplate({
       <div className="max-w-[1080px] mx-auto px-4 sm:px-6 py-6 pb-14 w-full">
         {/* Top Tag */}
         <p className="text-center text-xs tracking-[0.35em] text-[#8e6e83] uppercase font-medium">
-          INVITE STUDIO · <span>SILVER JUBILEE</span>
+          A SOCIAL TOOLKIT · <span>SILVER JUBILEE</span>
         </p>
 
         {/* Hero Rounded Container */}
@@ -443,7 +443,7 @@ export function AnniversaryTemplate({
             </button>
             <span>·</span>
             <Link href="/" className="hover:text-[#4a2e3a] transition-colors">
-              INVITE STUDIO
+              A SOCIAL TOOLKIT
             </Link>
           </div>
         </div>

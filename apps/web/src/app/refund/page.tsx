@@ -23,7 +23,7 @@ export default function RefundPolicyPage() {
             Refund &amp; Cancellation Policy
           </h1>
           <p className="text-xs text-[#887A78] mt-1">
-            Last updated: November 2026 &bull; INVITE STUDIO
+            Last updated: November 2026 &bull; A Social Toolkit
           </p>
         </div>
 
@@ -31,7 +31,7 @@ export default function RefundPolicyPage() {
           <section className="space-y-2">
             <h2 className="font-serif font-bold text-xl text-[#34232B]">1. Digital Membership Nature</h2>
             <p>
-              INVITE STUDIO provides immediate access to digital tools, quota increases, and invitation generation upon confirmed payment through our integrated payment gateway.
+              A Social Toolkit provides immediate access to digital tools, quota increases, and invitation generation upon confirmed payment through our integrated payment gateway.
             </p>
           </section>
 
@@ -52,7 +52,7 @@ export default function RefundPolicyPage() {
           <section className="space-y-2">
             <h2 className="font-serif font-bold text-xl text-[#34232B]">4. How to Request a Refund</h2>
             <p>
-              To initiate a refund request, please open a Support Ticket from your host dashboard or email <span className="font-mono text-[#401526]">support@invitestudio.in</span> with your Order ID, registered mobile number, and reason for the request. Approved refunds are credited to the original payment source within 5 to 7 banking days.
+              To initiate a refund request, please open a Support Ticket from your host dashboard or email <span className="font-mono text-[#401526]">support@asocialtoolkit.com</span> with your Order ID, registered mobile number, and reason for the request. Approved refunds are credited to the original payment source within 5 to 7 banking days.
             </p>
           </section>
         </div>

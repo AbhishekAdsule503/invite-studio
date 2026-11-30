@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import Image from 'next/image';
 import { Mail, ArrowRight, ShieldCheck, Sparkles, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -96,11 +97,18 @@ export default function LoginPage() {
     <div className="flex-1 flex items-center justify-center p-4 sm:p-6 my-auto">
       <Card className="w-full max-w-md shadow-lg border-surface-border bg-surface-card">
         <CardHeader className="text-center pb-2">
-          <div className="mx-auto w-12 h-12 rounded-2xl bg-brand-50 border border-brand-200 flex items-center justify-center text-brand-600 mb-3 shadow-xs">
-            <Sparkles className="w-6 h-6" />
+          <div className="mx-auto w-14 h-14 rounded-2xl bg-[#380C19] border border-[#D8B66E]/40 flex items-center justify-center p-1.5 mb-3 shadow-sm shadow-[#380C19]/25">
+            <Image
+              src="/brand/logo.png"
+              alt="A Social Toolkit Logo"
+              width={48}
+              height={32}
+              className="object-contain"
+              priority
+            />
           </div>
           <CardTitle className="text-2xl font-display font-bold text-charcoal-900">
-            INVITE STUDIO
+            A Social Toolkit
           </CardTitle>
           <CardDescription className="text-xs text-charcoal-500">
             {activeTab === 'register'
@@ -228,7 +236,7 @@ export default function LoginPage() {
               Isolated multi-tenant account security
             </p>
             <p className="text-[11px] text-charcoal-400">
-              By continuing, you agree to INVITE STUDIO&apos;s privacy terms and host policies.
+              By continuing, you agree to A Social Toolkit&apos;s privacy terms and host policies.
             </p>
           </div>
         </CardContent>

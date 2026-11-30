@@ -85,7 +85,7 @@ export class MailService {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Verification Code - INVITE STUDIO</title>
+  <title>Verification Code - A Social Toolkit</title>
 </head>
 <body style="margin: 0; padding: 0; background-color: #f8f3eb; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #34232b;">
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color: #f8f3eb; padding: 40px 16px;">
@@ -98,14 +98,14 @@ export class MailService {
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
                 <tr>
                   <td align="center">
-                    <div style="width: 44px; height: 44px; background-color: #5c2032; border: 1px solid #d8b66e; border-radius: 50%; line-height: 44px; text-align: center; color: #d8b66e; font-size: 20px; font-weight: bold; font-family: Georgia, serif; margin: 0 auto 12px auto;">
-                      I
+                    <div style="width: 44px; height: 44px; background-color: #5c2032; border: 1px solid #d8b66e; border-radius: 50%; line-height: 44px; text-align: center; color: #d8b66e; font-size: 18px; font-weight: bold; font-family: Georgia, serif; margin: 0 auto 12px auto;">
+                      AST
                     </div>
-                    <div style="font-size: 14px; letter-spacing: 0.3em; color: #fffdfc; font-weight: 600; text-transform: uppercase;">
-                      INVITE STUDIO
+                    <div style="font-size: 15px; letter-spacing: 0.25em; color: #fffdfc; font-weight: 600; text-transform: uppercase;">
+                      A SOCIAL TOOLKIT
                     </div>
                     <div style="font-size: 10px; letter-spacing: 0.18em; color: #d8b66e; text-transform: uppercase; margin-top: 4px;">
-                      Luxe Celebrations &amp; Invitations
+                      Social Management Platform
                     </div>
                   </td>
                 </tr>
@@ -120,7 +120,7 @@ export class MailService {
                 ${greeting}
               </p>
               <p style="font-size: 14px; line-height: 1.6; margin: 0 0 24px 0; color: #57464e;">
-                Your one-time verification code for <strong>INVITE STUDIO</strong> is:
+                Your one-time verification code for <strong>A Social Toolkit</strong> is:
               </p>
 
               <!-- OTP Code Display Card -->
@@ -153,7 +153,7 @@ export class MailService {
           <tr>
             <td style="background-color: #f8f3eb; border-top: 1px solid #e9ded1; padding: 20px 24px; text-align: center;">
               <p style="font-size: 11px; color: #887a78; margin: 0;">
-                &copy; ${new Date().getFullYear()} INVITE STUDIO. All rights reserved.
+                &copy; ${new Date().getFullYear()} A Social Toolkit. All rights reserved.
               </p>
             </td>
           </tr>
@@ -166,7 +166,7 @@ export class MailService {
     `;
 
     const textContent = `
-INVITE STUDIO - Verification Code
+A Social Toolkit - Verification Code
 
 ${greeting}
 
@@ -182,7 +182,7 @@ Never share this code with anyone.
       const info = await this.transporter.sendMail({
         from: fromAddress,
         to,
-        subject: `Your INVITE STUDIO Verification Code: ${otp}`,
+        subject: `Your A Social Toolkit Verification Code: ${otp}`,
         text: textContent,
         html: htmlContent
       });

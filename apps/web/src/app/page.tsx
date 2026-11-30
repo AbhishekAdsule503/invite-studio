@@ -276,12 +276,12 @@ export default function LandingPage() {
 
   const faqs = [
     {
-      q: 'What is INVITE STUDIO?',
-      a: 'INVITE STUDIO is a modern digital invitation, reusable guest-database, relationship organization, and RSVP management platform built specifically for Indian hosts and celebratory families.'
+      q: 'What is A Social Toolkit?',
+      a: 'A Social Toolkit is a modern digital invitation, reusable guest-database, relationship organization, and RSVP management platform built specifically for Indian hosts and celebratory families.'
     },
     {
       q: 'How can I create a digital invitation?',
-      a: 'Log in using your mobile number, create an event with your date, time, and venue, assign your guests, and generate personalized digital invitation links with one click.'
+      a: 'Sign in using your email address, create an event with your date, time, and venue, assign your guests, and generate personalized digital invitation links with one click.'
     },
     {
       q: 'Can I save my guest list for future events?',
@@ -305,7 +305,7 @@ export default function LandingPage() {
     },
     {
       q: 'Can I share invitations through WhatsApp?',
-      a: 'Yes. INVITE STUDIO provides a 1-click WhatsApp click-to-chat dispatch utility with pre-filled personalized messages in both English and Hindi. No manual copying and pasting.'
+      a: 'Yes. A Social Toolkit provides a 1-click WhatsApp click-to-chat dispatch utility with pre-filled personalized messages in both English and Hindi. No manual copying and pasting.'
     },
     {
       q: 'Do guests need to download an app?',
@@ -342,10 +342,10 @@ export default function LandingPage() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
             {/* Left Content Column */}
             <div className="lg:col-span-7 space-y-7 text-center lg:text-left">
-              {/* Bespoke Atelier Tagline Pill */}
+              {/* Platform Tagline Pill */}
               <div className="inline-flex items-center space-x-2 px-4 py-1.5 rounded-full bg-[#380C19] border border-[#D8B66E]/30 text-[#D8B66E] text-[11px] font-semibold uppercase tracking-[0.22em] shadow-sm">
                 <Sparkles className="w-3.5 h-3.5 text-[#D8B66E]" />
-                <span>Bespoke Celebration Atelier</span>
+                <span>All-in-One Social Management Platform</span>
               </div>
 
               {/* Main Headline */}
@@ -365,7 +365,7 @@ export default function LandingPage() {
 
               {/* Supporting description */}
               <p className="text-xs sm:text-sm text-[#B9AAA5] max-w-xl mx-auto lg:mx-0 leading-relaxed">
-                From weddings and birthdays to anniversaries, engagements and family celebrations &mdash; INVITE STUDIO brings your invitations, guest lists, relationships and RSVPs together in one place.
+                From weddings and birthdays to anniversaries, engagements and family celebrations &mdash; A Social Toolkit brings your invitations, guest lists, relationships and RSVPs together in one place.
               </p>
 
               {/* CTAs */}
@@ -487,20 +487,20 @@ export default function LandingPage() {
       </section>
 
       {/* =========================================================================
-          2. INTRODUCTION — WHAT IS INVITE STUDIO? (One Platform. Every Celebration.)
+          2. INTRODUCTION — WHAT IS A SOCIAL TOOLKIT? (One Platform. Every Celebration.)
           ========================================================================= */}
       <section id="features" className="py-20 sm:py-28 bg-[#FFFDFC] border-b border-[#E9DED1]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
           <div className="text-center max-w-3xl mx-auto space-y-4">
             <span className="text-[11px] font-sans font-bold tracking-[0.2em] text-[#5C2032] uppercase">
-              The Digital Invitation Atelier
+              All-in-One Social Management Platform
             </span>
             <h2 className="font-serif font-bold text-3xl sm:text-5xl text-[#34232B] tracking-tight">
               One Platform. Every Celebration.{' '}
               <span className="italic font-serif text-[#5C2032]">Complete Guest Management.</span>
             </h2>
             <p className="text-sm sm:text-base text-[#6E5E65] leading-relaxed">
-              INVITE STUDIO is a digital invitation and guest-management platform that helps individuals, families and event hosts create personalized invitations, organize their guest lists, manage relationships and track guest responses &mdash; all from one convenient dashboard.
+              A Social Toolkit is a digital invitation and guest-management platform that helps individuals, families and event hosts create personalized invitations, organize their guest lists, manage relationships and track guest responses &mdash; all from one convenient dashboard.
             </p>
             <p className="text-xs sm:text-sm text-[#887A78] leading-relaxed max-w-2xl mx-auto">
               You no longer need to scramble across scattered spreadsheets, disconnected messaging apps, and forgotten paper slips. Everything you need is centralized in a single, refined workspace.
@@ -602,7 +602,7 @@ export default function LandingPage() {
               <span className="italic font-serif text-[#5C2032]">Digital Invitation</span>
             </h2>
             <p className="text-sm sm:text-base text-[#6E5E65] leading-relaxed">
-              Whether you are hosting an intimate puja at home, a milestone golden anniversary, or a five-day royal Indian wedding, INVITE STUDIO provides a timeless, gilded aesthetic.
+              Whether you are hosting an intimate puja at home, a milestone golden anniversary, or a five-day royal Indian wedding, A Social Toolkit provides a timeless, gilded aesthetic.
             </p>
           </div>
 
@@ -733,7 +733,7 @@ export default function LandingPage() {
               </h2>
 
               <p className="text-sm sm:text-base text-[#6E5E65] leading-relaxed">
-                Managing hundreds of guests should not mean managing hundreds of spreadsheets. INVITE STUDIO makes guest organization simple, structured, and permanently reusable.
+                Managing hundreds of guests should not mean managing hundreds of spreadsheets. A Social Toolkit makes guest organization simple, structured, and permanently reusable.
               </p>
 
               {/* Verified Feature Checklist */}
@@ -1013,7 +1013,7 @@ export default function LandingPage() {
               </h2>
 
               <p className="text-sm sm:text-base text-[#6E5E65] leading-relaxed">
-                Generic broadcast links feel impersonal. INVITE STUDIO generates an individual, bespoke digital invitation URL for every guest on your list. When they click, they see an invitation addressed specifically to them.
+                Generic broadcast links feel impersonal. A Social Toolkit generates an individual, bespoke digital invitation URL for every guest on your list. When they click, they see an invitation addressed specifically to them.
               </p>
 
               <div className="space-y-3.5 pt-2 text-xs text-[#57464E]">
@@ -1122,7 +1122,7 @@ export default function LandingPage() {
                       You are cordially invited to celebrate the wedding of <strong>Ananya &amp; Siddharth</strong> on <strong>Saturday, November 28, 2026</strong> at Udaipur Palace, Rajasthan.
                     </p>
                     <p className="pt-1 text-[#D8B66E] font-mono text-[11px] underline">
-                      https://invitestudio.in/invite/siddharth-ananya?t=xyz789
+                      https://asocialtoolkit.com/invite/siddharth-ananya?t=xyz789
                     </p>
                     <p className="text-[10px] text-[#A6B7BE] pt-1">
                       Please click the link above to view your special digital invitation and confirm your RSVP. &mdash; Host Family
@@ -1135,7 +1135,7 @@ export default function LandingPage() {
                       आपको <strong>अनन्या और सिद्धार्थ</strong> के शुभ विवाह समारोह में सपरिवार सादर आमंत्रित किया जाता है। दिनांक: <strong>शनिवार, 28 नवंबर 2026</strong>, स्थान: उदयपुर पैलेस, राजस्थान।
                     </p>
                     <p className="pt-1 text-[#D8B66E] font-mono text-[11px] underline">
-                      https://invitestudio.in/invite/siddharth-ananya?t=xyz789
+                      https://asocialtoolkit.com/invite/siddharth-ananya?t=xyz789
                     </p>
                     <p className="text-[10px] text-[#A6B7BE] pt-1">
                       कृपया निमंत्रण देखने और अपनी उपस्थिति (RSVP) दर्ज करने के लिए ऊपर दिए गए लिंक पर क्लिक करें। &mdash; आयोजक परिवार
@@ -1157,7 +1157,7 @@ export default function LandingPage() {
               </h3>
 
               <p className="text-xs sm:text-sm text-[#6E5E65] leading-relaxed">
-                INVITE STUDIO uses WhatsApp&apos;s direct click-to-chat API. When you tap send from your dashboard, WhatsApp opens directly with your guest&apos;s number and their custom invitation message pre-loaded.
+                A Social Toolkit uses WhatsApp&apos;s direct click-to-chat API. When you tap send from your dashboard, WhatsApp opens directly with your guest&apos;s number and their custom invitation message pre-loaded.
               </p>
 
               <div className="space-y-3 text-xs text-[#57464E]">
@@ -1219,7 +1219,7 @@ export default function LandingPage() {
               <div className="p-5 rounded-3xl bg-[#FFFDFC] border border-[#E9DED1] space-y-2">
                 <h3 className="font-serif font-bold text-base text-[#34232B]">Strict Aggregate Privacy Protection</h3>
                 <p className="text-xs text-[#6E5E65] leading-relaxed">
-                  In accordance with INVITE STUDIO&apos;s strict privacy architecture, hosts receive total aggregate attendance counts, protecting guest privacy without intrusive individual surveillance.
+                  In accordance with A Social Toolkit&apos;s strict privacy architecture, hosts receive total aggregate attendance counts, protecting guest privacy without intrusive individual surveillance.
                 </p>
               </div>
             </div>
@@ -1290,20 +1290,20 @@ export default function LandingPage() {
       </section>
 
       {/* =========================================================================
-          10. WHY CHOOSE INVITE STUDIO? (Value Pillars)
+          10. WHY CHOOSE A SOCIAL TOOLKIT? (Value Pillars)
           ========================================================================= */}
       <section className="py-20 sm:py-28 bg-[#FFFDFC] border-b border-[#E9DED1]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
           <div className="text-center max-w-3xl mx-auto space-y-4">
             <span className="text-[11px] font-sans font-bold tracking-[0.2em] text-[#5C2032] uppercase">
-              The Atelier Advantage
+              The Platform Advantage
             </span>
             <h2 className="font-serif font-bold text-3xl sm:text-5xl text-[#34232B] tracking-tight">
               Everything You Need to Manage a Celebration,{' '}
               <span className="italic font-serif text-[#5C2032]">in One Place.</span>
             </h2>
             <p className="text-sm sm:text-base text-[#6E5E65] leading-relaxed">
-              We built INVITE STUDIO from the ground up for Indian hosts who cherish traditions but demand modern digital convenience.
+              We built A Social Toolkit from the ground up for Indian hosts who cherish traditions but demand modern digital convenience.
             </p>
           </div>
 
@@ -1526,12 +1526,12 @@ export default function LandingPage() {
       </section>
 
       {/* =========================================================================
-          12. ABOUT INVITE STUDIO (Mission & Philosophy)
+          12. ABOUT A SOCIAL TOOLKIT (Mission & Philosophy)
           ========================================================================= */}
       <section id="about" className="py-20 sm:py-28 bg-[#FFFDFC] border-b border-[#E9DED1]">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-8">
           <span className="text-[11px] font-sans font-bold tracking-[0.2em] text-[#5C2032] uppercase">
-            Our Atelier Philosophy
+            Our Philosophy
           </span>
 
           <h2 className="font-serif font-bold text-3xl sm:text-5xl text-[#34232B] tracking-tight">
@@ -1541,7 +1541,7 @@ export default function LandingPage() {
 
           <div className="space-y-4 text-sm sm:text-base text-[#6E5E65] leading-relaxed max-w-3xl mx-auto font-sans">
             <p>
-              INVITE STUDIO is built to simplify how people invite, organize and connect with their guests. We believe celebrations should be about spending time with loved ones &mdash; not managing complicated guest lists, repeated messages and scattered responses.
+              A Social Toolkit is built to simplify how people invite, organize and connect with their guests. We believe celebrations should be about spending time with loved ones &mdash; not managing complicated guest lists, repeated messages and scattered responses.
             </p>
             <p>
               Our goal is to bring digital invitations, guest management, relationship organization and RSVP tracking into one easy-to-use platform.

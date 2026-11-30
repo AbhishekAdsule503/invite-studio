@@ -57,8 +57,8 @@ export const config = {
     secure: process.env.SMTP_SECURE === 'true',
     user: process.env.SMTP_USER || '',
     pass: process.env.SMTP_PASS || '',
-    fromName: process.env.SMTP_FROM_NAME || 'INVITE STUDIO',
-    fromEmail: process.env.SMTP_FROM_EMAIL || 'support@invitestudio.com'
+    fromName: process.env.SMTP_FROM_NAME || 'A Social Toolkit',
+    fromEmail: process.env.SMTP_FROM_EMAIL || 'support@asocialtoolkit.com'
   },
   razorpay: {
     keyId: process.env.RAZORPAY_KEY_ID || '',

@@ -2,8 +2,9 @@
 
 import React from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { usePathname } from 'next/navigation';
-import { Sparkles, ShieldCheck, Heart, Mail, ExternalLink, ArrowUpRight } from 'lucide-react';
+import { ShieldCheck, Heart, Mail, ExternalLink, ArrowUpRight } from 'lucide-react';
 
 export function Footer() {
   const pathname = usePathname();
@@ -28,21 +29,27 @@ export function Footer() {
           {/* Brand Column */}
           <div className="lg:col-span-2 space-y-4">
             <Link href="/" className="inline-flex items-center space-x-3 group">
-              <div className="w-10 h-10 rounded-2xl bg-[#380C19] border border-[#D8B66E]/30 flex items-center justify-center text-[#D8B66E] shadow-sm">
-                <Sparkles className="w-5 h-5" />
+              <div className="w-10 h-10 rounded-2xl bg-[#380C19] border border-[#D8B66E]/30 flex items-center justify-center p-1 shadow-sm">
+                <Image
+                  src="/brand/logo.png"
+                  alt="A Social Toolkit Logo"
+                  width={36}
+                  height={24}
+                  className="object-contain"
+                />
               </div>
               <div className="flex flex-col">
                 <span className="font-serif font-bold text-xl tracking-tight text-white">
-                  Invite Studio
+                  A Social Toolkit
                 </span>
-                <span className="text-[9px] font-sans font-medium tracking-[0.24em] text-[#D8B66E] uppercase">
-                  Atelier of Celebrations
+                <span className="text-[9px] font-sans font-medium tracking-[0.2em] text-[#D8B66E] uppercase">
+                  Social Management Platform
                 </span>
               </div>
             </Link>
 
             <p className="text-[#B9AAA5] text-xs leading-relaxed max-w-sm">
-              Digital India deserves digital invitations. INVITE STUDIO is a modern digital invitation, relationship management, and event RSVP platform built for Indian weddings, milestone celebrations, and family gatherings.
+              Digital India deserves digital invitations. A Social Toolkit is an all-in-one social management, digital invitation, relationship management, and event RSVP platform built for Indian weddings, milestone celebrations, and family gatherings.
             </p>
 
             <div className="pt-2 flex items-center space-x-2 text-[11px] text-[#D8B66E]">
@@ -152,7 +159,7 @@ export function Footer() {
               </li>
               <li>
                 <Link href="/#about" className="hover:text-[#D8B66E] transition-colors">
-                  About the Studio
+                  About Us
                 </Link>
               </li>
               <li>
@@ -173,7 +180,7 @@ export function Footer() {
         {/* Bottom Bar */}
         <div className="pt-8 border-t border-[#380C19] flex flex-col sm:flex-row items-center justify-between gap-4 text-[#887A78] text-[11px]">
           <p>
-            &copy; {new Date().getFullYear()} INVITE STUDIO &bull; Atelier of Celebrations. Built for celebratory hosts across India.
+            &copy; {new Date().getFullYear()} A Social Toolkit. Built for celebratory hosts across India.
           </p>
 
           <div className="flex items-center space-x-6">

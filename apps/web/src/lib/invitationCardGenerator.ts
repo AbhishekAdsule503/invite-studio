@@ -1,5 +1,5 @@
 /**
- * INVITE STUDIO - UNIVERSAL LUXURY INVITATION CARD GENERATOR
+ * A SOCIAL TOOLKIT - UNIVERSAL LUXURY INVITATION CARD GENERATOR
  *
  * Renders a high-resolution, print-ready digital luxury invitation card on an HTML5 canvas.
  * Perfectly calibrated with the Universal Luxury Invitation design system:
@@ -143,7 +143,7 @@ export async function renderInvitationCardCanvas(
   ctx.font = 'italic 26px "Playfair Display", Georgia, "Times New Roman", serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('I', width / 2, sealY + 1);
+  ctx.fillText('A', width / 2, sealY + 1);
   ctx.restore();
 
   // Branding text
@@ -151,12 +151,12 @@ export async function renderInvitationCardCanvas(
   ctx.fillStyle = '#34232B';
   ctx.font = '600 11px system-ui, -apple-system, sans-serif';
   ctx.letterSpacing = '5px';
-  ctx.fillText('INVITE STUDIO', width / 2, 134);
+  ctx.fillText('A SOCIAL TOOLKIT', width / 2, 134);
 
   ctx.fillStyle = '#B8944F';
   ctx.font = '500 9px system-ui, -apple-system, sans-serif';
   ctx.letterSpacing = '3.5px';
-  ctx.fillText('LUXE CELEBRATIONS', width / 2, 149);
+  ctx.fillText('SOCIAL MANAGEMENT PLATFORM', width / 2, 149);
 
   // 5. Ornamental Gold Divider
   ctx.strokeStyle = 'rgba(216, 182, 110, 0.7)';
@@ -354,7 +354,7 @@ export async function renderInvitationCardCanvas(
   ctx.fillStyle = '#B8944F';
   ctx.font = '500 9px system-ui, -apple-system, sans-serif';
   ctx.letterSpacing = '2px';
-  ctx.fillText('INVITE STUDIO • SIGNATURE LUXURY COLLECTION', width / 2, footerY + 68);
+  ctx.fillText('A SOCIAL TOOLKIT • SIGNATURE COLLECTION', width / 2, footerY + 68);
 
   return canvas;
 }

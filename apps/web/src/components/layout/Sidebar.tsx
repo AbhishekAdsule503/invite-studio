@@ -2,6 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import {
   Sparkles,
@@ -39,12 +40,19 @@ export function Sidebar({ onCloseMobile }: SidebarProps) {
       {/* Brand Header */}
       <div className="h-16 px-6 flex items-center justify-between border-b border-surface-border">
         <Link href="/dashboard" className="flex items-center space-x-3 group">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-brand-700 to-brand-500 flex items-center justify-center text-white shadow-sm shadow-brand-700/20 group-hover:scale-105 transition-transform">
-            <Sparkles className="w-4 h-4 text-brand-accent" />
+          <div className="w-9 h-9 rounded-xl bg-[#380C19] border border-[#D8B66E]/40 flex items-center justify-center p-1 shadow-sm shadow-brand-700/20 group-hover:scale-105 transition-transform shrink-0">
+            <Image
+              src="/brand/logo.png"
+              alt="A Social Toolkit Logo"
+              width={32}
+              height={21}
+              className="object-contain"
+              priority
+            />
           </div>
           <div>
             <span className="font-display font-extrabold text-base tracking-tight text-charcoal-900 block leading-tight">
-              INVITE STUDIO
+              A Social Toolkit
             </span>
             <span className="text-[10px] font-semibold tracking-wider uppercase text-brand-600 block leading-tight">
               Host Workspace

@@ -76,7 +76,7 @@ export function UnavailableTemplateFallback({
 
           <div className="mt-4 p-3 rounded-xl bg-black/25 border border-[#d8b66e]/20 text-xs text-[#f8f3eb]/80 leading-relaxed max-w-md mx-auto">
             The bespoke visual template for <strong>{templateName}</strong> is currently being prepared.
-            INVITE STUDIO currently offers our handcrafted luxury designs for <strong>Weddings</strong> and <strong>Silver Jubilee Anniversaries</strong>.
+            A Social Toolkit currently offers our handcrafted luxury designs for <strong>Weddings</strong> and <strong>Silver Jubilee Anniversaries</strong>.
           </div>
         </div>
 
@@ -231,7 +231,7 @@ export function UnavailableTemplateFallback({
               <span>Private RSVP &mdash; Only the host can view aggregate responses</span>
             </p>
             <Link href="/" className="inline-block text-[11px] text-[#401526] hover:underline font-medium">
-              Powered by INVITE STUDIO
+              Powered by A Social Toolkit
             </Link>
           </div>
         </div>

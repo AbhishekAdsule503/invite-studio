@@ -1,6 +1,6 @@
 # Database Architecture & Schema Documentation
 
-INVITE STUDIO uses **PostgreSQL** with **Prisma ORM**.
+A Social Toolkit uses **PostgreSQL** with **Prisma ORM**.
 
 ## Schema Models Overview
 

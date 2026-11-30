@@ -7,7 +7,7 @@ import workspaceService from '../src/services/workspace.service.js';
 import guestService from '../src/services/guest.service.js';
 import eventService from '../src/services/event.service.js';
 
-test('INVITE STUDIO - 3 Paid Subscription Plans & Entitlements Test Suite', async (t) => {
+test('A Social Toolkit - 3 Paid Subscription Plans & Entitlements Test Suite', async (t) => {
   let userPersonal;
   let userFamily;
   let userFamilyPlus;

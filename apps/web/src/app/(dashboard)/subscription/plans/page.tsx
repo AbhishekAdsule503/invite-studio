@@ -148,7 +148,7 @@ export default function SubscriptionPlansPage() {
         key: orderData.keyId,
         amount: orderData.amount,
         currency: orderData.currency || 'INR',
-        name: 'INVITE STUDIO',
+        name: 'A Social Toolkit',
         description: `${selectedPlan.name} Plan - ${cycleText} Subscription`,
         order_id: orderData.orderId,
         prefill: {

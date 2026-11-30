@@ -4,7 +4,7 @@ import { normalizePhone } from '@smart-invitation/shared';
 /**
  * CLI command to securely provision or promote a Super Admin.
  * Usage:
- *   node scripts/seed-admin.js --mobile +919876543210 --name "Platform Admin" --email admin@invitestudio.in
+ *   node scripts/seed-admin.js --mobile +919876543210 --name "Platform Admin" --email admin@asocialtoolkit.com
  * Or set environment variables:
  *   ADMIN_MOBILE=+919876543210 ADMIN_NAME="Super Admin" node scripts/seed-admin.js
  */
@@ -12,7 +12,7 @@ export async function provisionSuperAdmin() {
   const args = process.argv.slice(2);
   let mobile = process.env.ADMIN_MOBILE || '+919999999999';
   let name = process.env.ADMIN_NAME || 'Super Administrator';
-  let email = process.env.ADMIN_EMAIL || 'admin@invitestudio.in';
+  let email = process.env.ADMIN_EMAIL || 'admin@asocialtoolkit.com';
 
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '--mobile' && args[i + 1]) {

@@ -16,7 +16,7 @@ export async function seedPlansAndSettings() {
       canCustomInviteUpload: false,
       tier: 0,
       isPopular: false,
-      description: 'Experience Invite Studio with essential celebration features',
+      description: 'Experience A Social Toolkit with essential celebration features',
       features: JSON.stringify([
         'Up to 3 Events',
         'Up to 50 Guests per Event',
@@ -136,7 +136,7 @@ export async function seedPlansAndSettings() {
   const defaultSettings = [
     { key: 'trial_duration_days', value: '30', description: 'Default duration in days for free trial' },
     { key: 'grace_period_days', value: '7', description: 'Grace period in days after subscription expiry' },
-    { key: 'support_email', value: 'support@invitestudio.in', description: 'Official support email address' },
+    { key: 'support_email', value: 'support@asocialtoolkit.com', description: 'Official support email address' },
     { key: 'support_phone', value: '+91 98765 43210', description: 'Official customer support phone' },
     { key: 'payment_gateway_mode', value: 'sandbox', description: 'Payment gateway mode (sandbox / live)' },
     { key: 'currency', value: 'INR', description: 'Default billing currency' }

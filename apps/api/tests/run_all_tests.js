@@ -6,7 +6,7 @@ import guestService from '../src/services/guest.service.js';
 
 async function main() {
   console.log('====================================================');
-  console.log('INVITE STUDIO - Subscription Paid Plans Test Suite');
+  console.log('A Social Toolkit - Subscription Paid Plans Test Suite');
   console.log('====================================================\n');
 
   let passed = 0;

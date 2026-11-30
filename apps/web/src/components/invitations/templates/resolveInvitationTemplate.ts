@@ -4,7 +4,7 @@ import { PublicInvitationData } from '@/services/invitation.service';
 import { InvitationTemplateProps } from './types';
 
 /**
- * INVITE STUDIO - SINGLE UNIVERSAL SIGNATURE PREMIUM LUXURY INVITATION
+ * A SOCIAL TOOLKIT - SINGLE UNIVERSAL SIGNATURE PREMIUM LUXURY INVITATION
  *
  * Provides a single, timeless, modern luxury invitation design that works
  * beautifully and adaptively for ALL celebration categories (Wedding, Birthday,

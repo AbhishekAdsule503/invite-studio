@@ -219,7 +219,7 @@ export default function InvitationsPage() {
         <div className="flex-1">
           <span className="font-semibold text-emerald-950">WhatsApp Click-to-Chat Flow: </span>
           <span>
-            INVITE STUDIO prepares personalized bilingual greeting messages with unique cryptographic RSVP tokens and optional attached luxury card images. Clicking &quot;Share on WhatsApp&quot; launches your WhatsApp with the chat pre-filled. You press Send manually in WhatsApp and mark the invitation as sent. No spam bots or unverified bulk automation.
+            A Social Toolkit prepares personalized bilingual greeting messages with unique cryptographic RSVP tokens and optional attached luxury card images. Clicking &quot;Share on WhatsApp&quot; launches your WhatsApp with the chat pre-filled. You press Send manually in WhatsApp and mark the invitation as sent. No spam bots or unverified bulk automation.
           </span>
         </div>
       </div>

@@ -247,7 +247,7 @@ export async function cleanupSubscriptionPlans() {
         isPopular: false,
         isActive: true,
         isLegacy: false,
-        description: 'Experience Invite Studio with essential celebration features',
+        description: 'Experience A Social Toolkit with essential celebration features',
         features: JSON.stringify([
           'Up to 3 Events',
           'Up to 50 Guests per Event',

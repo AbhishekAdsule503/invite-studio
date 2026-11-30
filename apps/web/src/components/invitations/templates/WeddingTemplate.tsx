@@ -67,8 +67,8 @@ export function WeddingTemplate({
   const currentAttendees = attendeeCount && attendeeCount > 0
     ? attendeeCount
     : companionCount > 0
-    ? companionCount + 1
-    : 1;
+      ? companionCount + 1
+      : 1;
 
   const couple = parseCoupleNames(invitation.eventName);
 
@@ -125,14 +125,14 @@ export function WeddingTemplate({
         <header className="flex items-center justify-between px-2 sm:px-6 md:px-10 py-5">
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-full bg-[#401526] flex items-center justify-center shrink-0 shadow-sm">
-              <span className="font-serif text-[#d8b66e] text-lg leading-none italic font-normal">I</span>
+              <span className="font-serif text-[#d8b66e] text-lg leading-none italic font-normal">A</span>
             </div>
             <div className="flex flex-col leading-none">
               <span className="text-[11px] tracking-[0.32em] font-medium text-[#34232b]">
-                INVITE STUDIO
+                A SOCIAL TOOLKIT
               </span>
               <span className="text-[11px] tracking-[0.18em] text-[#b8944f] mt-1 font-medium">
-                LUXE CELEBRATIONS
+                SOCIAL MANAGEMENT PLATFORM
               </span>
             </div>
           </div>
@@ -355,16 +355,16 @@ export function WeddingTemplate({
                     backgroundColor: invitation.isDeadlinePassed
                       ? '#d97706'
                       : daysLeft <= 3
-                      ? '#e11d48'
-                      : '#2e7d4f'
+                        ? '#e11d48'
+                        : '#2e7d4f'
                   }}
                 />
                 <span className="text-xs font-sans text-[#34232b] font-medium">
                   {invitation.isDeadlinePassed
                     ? 'RSVP window closed'
                     : daysLeft > 0
-                    ? `${daysLeft} day${daysLeft === 1 ? '' : 's'} left to respond`
-                    : 'Response due today'}
+                      ? `${daysLeft} day${daysLeft === 1 ? '' : 's'} left to respond`
+                      : 'Response due today'}
                 </span>
               </div>
             </div>
@@ -471,11 +471,10 @@ export function WeddingTemplate({
                 <button
                   type="button"
                   onClick={() => setSelectedChoice('IN')}
-                  className={`p-4 rounded-xl border text-sm font-semibold transition-all cursor-pointer flex items-center justify-center gap-2 ${
-                    selectedChoice === 'IN'
-                      ? 'bg-[#401526] text-[#fffdfc] border-[#401526] shadow-md shadow-[#401526]/20'
-                      : 'bg-[#fffdfc] text-[#34232b] border-[#e9ded1] hover:border-[#d8b66e] hover:bg-[#f8f3eb]'
-                  }`}
+                  className={`p-4 rounded-xl border text-sm font-semibold transition-all cursor-pointer flex items-center justify-center gap-2 ${selectedChoice === 'IN'
+                    ? 'bg-[#401526] text-[#fffdfc] border-[#401526] shadow-md shadow-[#401526]/20'
+                    : 'bg-[#fffdfc] text-[#34232b] border-[#e9ded1] hover:border-[#d8b66e] hover:bg-[#f8f3eb]'
+                    }`}
                 >
                   <CheckCircle2
                     className={`w-4 h-4 ${selectedChoice === 'IN' ? 'text-[#d8b66e]' : 'text-emerald-600'}`}
@@ -486,11 +485,10 @@ export function WeddingTemplate({
                 <button
                   type="button"
                   onClick={() => setSelectedChoice('OUT')}
-                  className={`p-4 rounded-xl border text-sm font-semibold transition-all cursor-pointer flex items-center justify-center gap-2 ${
-                    selectedChoice === 'OUT'
-                      ? 'bg-[#5c2032] text-[#fffdfc] border-[#5c2032] shadow-md shadow-[#5c2032]/20'
-                      : 'bg-[#fffdfc] text-[#887a78] border-[#e9ded1] hover:border-rose-300 hover:text-rose-700 hover:bg-rose-50/50'
-                  }`}
+                  className={`p-4 rounded-xl border text-sm font-semibold transition-all cursor-pointer flex items-center justify-center gap-2 ${selectedChoice === 'OUT'
+                    ? 'bg-[#5c2032] text-[#fffdfc] border-[#5c2032] shadow-md shadow-[#5c2032]/20'
+                    : 'bg-[#fffdfc] text-[#887a78] border-[#e9ded1] hover:border-rose-300 hover:text-rose-700 hover:bg-rose-50/50'
+                    }`}
                 >
                   <XCircle
                     className={`w-4 h-4 ${selectedChoice === 'OUT' ? 'text-[#d8b66e]' : 'text-rose-500'}`}
@@ -565,14 +563,14 @@ export function WeddingTemplate({
         <footer className="bg-[#2a0e19] text-[#fffdfc] rounded-2xl px-6 md:px-12 py-7 flex flex-col md:flex-row items-center justify-between gap-4 shadow-lg">
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 rounded-full border border-[#d8b66e]/50 flex items-center justify-center shrink-0">
-              <span className="font-serif italic text-[#d8b66e] text-sm">I</span>
+              <span className="font-serif italic text-[#d8b66e] text-sm">A</span>
             </div>
             <div>
               <p className="text-[11px] tracking-[0.28em] text-[#fffdfc] uppercase font-medium">
-                CRAFTED WITH INVITE STUDIO
+                CRAFTED WITH A SOCIAL TOOLKIT
               </p>
               <p className="text-xs text-[#fffdfc]/50 mt-0.5">
-                Luxury digital invitations &amp; private RSVP management
+                Digital invitations &amp; private RSVP management
               </p>
             </div>
           </div>

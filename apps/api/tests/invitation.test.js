@@ -190,7 +190,7 @@ test('Invitation & Template Management Integration Test Suite', async (t) => {
 
   // 5b. Dynamic Origin Header support
   await t.test('5b. GET /invitations with custom Origin header reflects client domain in URLs', async () => {
-    const customOrigin = 'https://invitestudio.app';
+    const customOrigin = 'https://asocialtoolkit.com';
     const res = await fetch(`${baseUrl}/invitations?eventId=${eventAId}`, {
       headers: {
         Authorization: `Bearer ${tokenA}`,

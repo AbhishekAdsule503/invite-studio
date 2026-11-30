@@ -99,7 +99,7 @@ export default function CompleteProfilePage() {
           </div>
           <CardTitle className="text-2xl">Complete Your Profile</CardTitle>
           <CardDescription>
-            Please tell us your name and email to finish setting up your INVITE STUDIO host account.
+            Please tell us your name and email to finish setting up your A Social Toolkit host account.
           </CardDescription>
 
           {/* Verified Email & Phone Indicators */}

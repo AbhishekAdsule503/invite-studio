@@ -2,8 +2,9 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { usePathname } from 'next/navigation';
-import { Sparkles, ArrowRight, Menu, X } from 'lucide-react';
+import { ArrowRight, Menu, X } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 
 export function Navbar() {
@@ -38,17 +39,24 @@ export function Navbar() {
   return (
     <header className="sticky top-0 z-50 bg-[#FFFDFC]/95 backdrop-blur-md border-b border-[#E9DED1] shadow-xs transition-all">
       <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 h-20 sm:h-24 flex items-center justify-between gap-4 lg:gap-6">
-        {/* Brand Logo & Atelier Tagline */}
+        {/* Brand Logo & Brand Name */}
         <Link href="/" className="flex items-center space-x-3 sm:space-x-3.5 group shrink-0">
-          <div className="w-11 h-11 sm:w-13 sm:h-13 w-[46px] h-[46px] sm:w-[52px] sm:h-[52px] rounded-2xl bg-[#380C19] border border-[#D8B66E]/40 flex items-center justify-center text-[#D8B66E] shadow-sm shadow-[#380C19]/25 group-hover:scale-105 transition-transform duration-200 shrink-0">
-            <Sparkles className="w-5 h-5 sm:w-6 sm:h-6 text-[#D8B66E]" />
+          <div className="w-[46px] h-[46px] sm:w-[52px] sm:h-[52px] rounded-2xl bg-[#380C19] border border-[#D8B66E]/40 flex items-center justify-center p-1.5 shadow-sm shadow-[#380C19]/25 group-hover:scale-105 transition-transform duration-200 shrink-0">
+            <Image
+              src="/brand/logo.png"
+              alt="A Social Toolkit Logo"
+              width={48}
+              height={32}
+              className="object-contain w-full h-full"
+              priority
+            />
           </div>
           <div className="flex flex-col justify-center">
             <span className="font-serif font-bold text-xl sm:text-2xl tracking-tight text-[#380C19] leading-tight group-hover:text-[#5C2032] transition-colors whitespace-nowrap">
-              Invite Studio
+              A Social Toolkit
             </span>
-            <span className="text-[9px] sm:text-[10px] font-sans font-semibold tracking-[0.24em] text-[#887A78] uppercase mt-0.5 whitespace-nowrap">
-              Atelier of Celebrations
+            <span className="text-[9px] sm:text-[10px] font-sans font-semibold tracking-[0.2em] text-[#887A78] uppercase mt-0.5 whitespace-nowrap">
+              Social Management Platform
             </span>
           </div>
         </Link>
