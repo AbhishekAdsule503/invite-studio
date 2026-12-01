@@ -7,6 +7,8 @@ import {
   guestImportConfirmSchema
 } from '@smart-invitation/shared';
 import { authenticateToken } from '../../middlewares/auth.js';
+import { enforceTenant } from '../../middlewares/tenant.js';
+import { requireActiveSubscription } from '../../middlewares/subscriptionLimits.js';
 import { validateRequest } from '../../middlewares/validateRequest.js';
 import * as guestController from './guest.controller.js';
 
@@ -28,25 +30,28 @@ const upload = multer({
   }
 });
 
-// All guest operations require authentication
+// All guest operations require authentication & tenant resolution
 router.use(authenticateToken);
+router.use(enforceTenant);
 
 // Excel template & export
-router.get('/template', guestController.downloadTemplate);
-router.get('/export', guestController.exportGuests);
+router.get('/template', requireActiveSubscription, guestController.downloadTemplate);
+router.get('/export', requireActiveSubscription, guestController.exportGuests);
 
 // Excel import preview & confirm
-router.post('/import/preview', upload.single('file'), guestController.previewImport);
-router.post('/import/confirm', validateRequest(guestImportConfirmSchema), guestController.confirmImport);
+router.post('/import/preview', requireActiveSubscription, upload.single('file'), guestController.previewImport);
+router.post('/import/confirm', requireActiveSubscription, validateRequest(guestImportConfirmSchema), guestController.confirmImport);
 
 // Bulk actions
-router.post('/bulk-delete', validateRequest(guestBulkDeleteSchema), guestController.bulkDeleteGuests);
+router.post('/bulk-delete', requireActiveSubscription, validateRequest(guestBulkDeleteSchema), guestController.bulkDeleteGuests);
 
-// CRUD operations
+// Read operations (retained in read-only mode for existing Free/expired accounts)
 router.get('/', guestController.listGuests);
 router.get('/:id', guestController.getGuest);
-router.post('/', validateRequest(guestCreateSchema), guestController.createGuest);
-router.put('/:id', validateRequest(guestUpdateSchema), guestController.updateGuest);
-router.delete('/:id', guestController.deleteGuest);
+
+// Write operations (require active paid subscription & quota checks)
+router.post('/', requireActiveSubscription, validateRequest(guestCreateSchema), guestController.createGuest);
+router.put('/:id', requireActiveSubscription, validateRequest(guestUpdateSchema), guestController.updateGuest);
+router.delete('/:id', requireActiveSubscription, guestController.deleteGuest);
 
 export default router;

@@ -83,19 +83,7 @@ export default function SubscriptionPlansPage() {
 
     const price = effectiveCycle === 'MONTHLY' ? plan.priceMonthly || 0 : plan.priceYearly;
     if (price <= 0) {
-      // Free plan requires no payment gateway transaction
-      try {
-        setCheckoutLoading(true);
-        await subscriptionService.switchPlan({ planId: plan.id });
-        setPaymentSuccess(true);
-        if (refreshUser) await refreshUser();
-        const updated = await subscriptionService.getCurrent();
-        setCurrentSub(updated);
-      } catch (err: any) {
-        setCheckoutError(err.message || 'Failed to activate plan.');
-      } finally {
-        setCheckoutLoading(false);
-      }
+      setCheckoutError('Free plans cannot be purchased. Please select Personal, Family, or Family Plus.');
       return;
     }
 
@@ -130,9 +118,10 @@ export default function SubscriptionPlansPage() {
     setCheckoutLoading(true);
     setCheckoutError(null);
 
-    // If running in local sandbox simulated mode without real Razorpay keys
     if (orderData.isSandbox && orderData.keyId?.startsWith('rzp_test_mock')) {
-      return handleSimulatePayment();
+      setCheckoutLoading(false);
+      setCheckoutError('Razorpay gateway keys are not configured. Payment verification requires active Razorpay credentials.');
+      return;
     }
 
     const isLoaded = await loadRazorpayScript();
@@ -236,36 +225,6 @@ export default function SubscriptionPlansPage() {
     }
   };
 
-  const handleSimulatePayment = async () => {
-    if (!orderData || !selectedPlan) return;
-
-    try {
-      setCheckoutLoading(true);
-      setCheckoutError(null);
-
-      // Generate simulated test payment parameters
-      const testPaymentId = `pay_sim_${Date.now()}`;
-      const res = await subscriptionService.verifyPayment({
-        orderId: orderData.orderId,
-        paymentId: testPaymentId,
-        signature: 'sandbox_payment_test_sig'
-      });
-
-      if (res.success) {
-        setPaymentSuccess(true);
-        await refreshUser();
-        setTimeout(() => {
-          setSelectedPlan(null);
-          router.push('/subscription');
-        }, 2200);
-      }
-    } catch (err: any) {
-      setCheckoutError(err.message || 'Payment verification failed.');
-    } finally {
-      setCheckoutLoading(false);
-    }
-  };
-
   if (loading) {
     return (
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 animate-pulse space-y-6">
@@ -348,7 +307,10 @@ export default function SubscriptionPlansPage() {
       {/* Plans Comparison Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {plans.map((p) => {
-          const isCurrent = currentSub?.plan?.id === p.id;
+          const isCurrentActive =
+            currentSub?.plan?.id === p.id &&
+            !currentSub?.isExpired &&
+            (currentSub?.status === 'ACTIVE' || currentSub?.status === 'CANCELLED');
           const isHigherTier = currentSub?.plan ? p.tier > currentSub.plan.tier : true;
 
           // Check price for selected billing cycle
@@ -365,7 +327,7 @@ export default function SubscriptionPlansPage() {
                 p.isPopular
                   ? 'border-brand-500 ring-2 ring-brand-500/20 shadow-lg relative'
                   : 'hover:border-brand-300 transition-colors'
-              } ${isCurrent ? 'bg-brand-50/20 border-brand-400' : ''}`}
+              } ${isCurrentActive ? 'bg-brand-50/20 border-brand-400' : ''}`}
             >
               <div>
                 {/* Popular Badge */}
@@ -374,7 +336,7 @@ export default function SubscriptionPlansPage() {
                     <Badge variant="brand" className="text-[10px] uppercase font-bold tracking-wider">
                       Most Popular
                     </Badge>
-                  ) : isCurrent ? (
+                  ) : isCurrentActive ? (
                     <Badge variant="success" className="text-[10px] uppercase font-bold">
                       Current Plan
                     </Badge>
@@ -439,7 +401,7 @@ export default function SubscriptionPlansPage() {
 
               {/* Action Button */}
               <div className="mt-8 pt-4 border-t border-surface-border">
-                {isCurrent ? (
+                {isCurrentActive ? (
                   <Button variant="outline" className="w-full text-xs" disabled>
                     Current Active Plan
                   </Button>

@@ -125,9 +125,25 @@ export function Sidebar({ onCloseMobile }: SidebarProps) {
                 {user?.name || user?.mobile || 'Host'}
               </p>
               <div className="flex items-center space-x-1.5 mt-0.5">
-                <Badge variant="success" className="text-[10px] px-1.5 py-0 uppercase">
-                  {user?.subscription?.status || 'TRIAL'}
-                </Badge>
+                {user?.hasActivePaidSubscription ? (
+                  <Badge variant="success" className="text-[10px] px-1.5 py-0 uppercase">
+                    {user?.hasSharedWorkspaceAccess
+                      ? 'FAMILY SHARED'
+                      : user?.subscription?.plan?.name || user?.subscription?.status || 'ACTIVE'}
+                  </Badge>
+                ) : user?.subscription?.plan?.code === 'FREE' ? (
+                  <Badge variant="warning" className="text-[10px] px-1.5 py-0 uppercase">
+                    FREE (READ-ONLY)
+                  </Badge>
+                ) : user?.subscription ? (
+                  <Badge variant="warning" className="text-[10px] px-1.5 py-0 uppercase">
+                    EXPIRED
+                  </Badge>
+                ) : (
+                  <Badge variant="default" className="text-[10px] px-1.5 py-0 uppercase">
+                    NO PLAN
+                  </Badge>
+                )}
               </div>
             </div>
           </div>

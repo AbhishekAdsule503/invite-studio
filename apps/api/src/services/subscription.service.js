@@ -13,23 +13,19 @@ export class SubscriptionService {
   }
 
   /**
-   * Evaluates subscription lifecycle state considering expiry & grace period
+   * Evaluates subscription lifecycle state strictly against billing period & status.
+   * Expired, cancelled (beyond billing period), pending, trial, failed, and legacy Free
+   * subscriptions NEVER retain paid feature access.
    */
   async evaluateSubscriptionState(subscription) {
     if (!subscription) return null;
 
-    const graceDays = await this.getGracePeriodDays();
     const now = new Date();
     const expiresAt = new Date(subscription.expiresAt);
     const diffMs = expiresAt.getTime() - now.getTime();
     const isPastExpiry = diffMs < 0;
 
-    let inGracePeriod = false;
-    let graceDaysRemaining = 0;
-    let isExpired = false;
-    let effectiveStatus = subscription.status;
-
-    // Free and Trial plans, or deactivated/legacy plans, do not have active paid entitlements
+    // Free, Trial, $0, inactive, or legacy plans never hold paid entitlements
     if (
       subscription.plan?.code === 'FREE' ||
       subscription.plan?.code === 'TRIAL' ||
@@ -45,41 +41,101 @@ export class SubscriptionService {
         inGracePeriod: false,
         graceDaysRemaining: 0,
         daysRemaining: 0,
-        graceDaysTotal: graceDays
+        graceDaysTotal: 0
       };
     }
 
-    if (subscription.status === 'CANCELLED') {
-      isExpired = isPastExpiry;
-      effectiveStatus = isPastExpiry ? 'EXPIRED' : 'CANCELLED';
-    } else if (isPastExpiry) {
-      const gracePeriodEnds = new Date(expiresAt.getTime() + graceDays * 24 * 60 * 60 * 1000);
-      if (now.getTime() <= gracePeriodEnds.getTime()) {
-        inGracePeriod = true;
-        graceDaysRemaining = Math.max(0, Math.ceil((gracePeriodEnds.getTime() - now.getTime()) / (24 * 60 * 60 * 1000)));
-        effectiveStatus = 'TRIAL_GRACE';
-      } else {
-        isExpired = true;
-        effectiveStatus = 'EXPIRED';
-
-        if (subscription.status !== 'EXPIRED') {
-          await prisma.userSubscription.update({
-            where: { id: subscription.id },
-            data: { status: 'EXPIRED' }
-          });
-        }
-      }
+    // Explicitly expired subscription always remains blocked regardless of timestamps
+    if (subscription.status === 'EXPIRED') {
+      return {
+        status: 'EXPIRED',
+        effectiveStatus: 'EXPIRED',
+        isExpired: true,
+        isReadOnly: true,
+        inGracePeriod: false,
+        graceDaysRemaining: 0,
+        daysRemaining: 0,
+        graceDaysTotal: 0
+      };
     }
 
-    const daysRemaining = isPastExpiry ? 0 : Math.ceil(diffMs / (24 * 60 * 60 * 1000));
+    // Only ACTIVE or CANCELLED (while within current billing period) can hold entitlements.
+    // TRIAL, PENDING, or any unverified status must not grant paid access.
+    if (subscription.status !== 'ACTIVE' && subscription.status !== 'CANCELLED') {
+      return {
+        status: subscription.status,
+        effectiveStatus: 'UPGRADE_REQUIRED',
+        isExpired: true,
+        isReadOnly: true,
+        inGracePeriod: false,
+        graceDaysRemaining: 0,
+        daysRemaining: 0,
+        graceDaysTotal: 0
+      };
+    }
+
+    // Cancelled subscriptions retain access strictly until expiresAt, then lock immediately
+    if (subscription.status === 'CANCELLED') {
+      if (isPastExpiry) {
+        return {
+          status: 'EXPIRED',
+          effectiveStatus: 'EXPIRED',
+          isExpired: true,
+          isReadOnly: true,
+          inGracePeriod: false,
+          graceDaysRemaining: 0,
+          daysRemaining: 0,
+          graceDaysTotal: 0
+        };
+      }
+
+      const daysRemaining = Math.ceil(diffMs / (24 * 60 * 60 * 1000));
+      return {
+        status: 'CANCELLED',
+        effectiveStatus: 'CANCELLED',
+        isExpired: false,
+        isReadOnly: false,
+        inGracePeriod: false,
+        graceDaysRemaining: 0,
+        daysRemaining,
+        graceDaysTotal: 0
+      };
+    }
+
+    // Active subscription past entitled billing period expires immediately (no unpaid grace leak)
+    if (isPastExpiry) {
+      try {
+        await prisma.userSubscription.update({
+          where: { id: subscription.id },
+          data: { status: 'EXPIRED' }
+        });
+      } catch {
+        // Ignore concurrent write conflicts
+      }
+
+      return {
+        status: 'EXPIRED',
+        effectiveStatus: 'EXPIRED',
+        isExpired: true,
+        isReadOnly: true,
+        inGracePeriod: false,
+        graceDaysRemaining: 0,
+        daysRemaining: 0,
+        graceDaysTotal: 0
+      };
+    }
+
+    const daysRemaining = Math.ceil(diffMs / (24 * 60 * 60 * 1000));
 
     return {
-      status: effectiveStatus,
-      isExpired,
-      inGracePeriod,
-      graceDaysRemaining,
+      status: 'ACTIVE',
+      effectiveStatus: 'ACTIVE',
+      isExpired: false,
+      isReadOnly: false,
+      inGracePeriod: false,
+      graceDaysRemaining: 0,
       daysRemaining,
-      graceDaysTotal: graceDays
+      graceDaysTotal: 0
     };
   }
 
@@ -399,10 +455,13 @@ export class SubscriptionService {
   async enforceLimit(userId, action, meta = {}) {
     const current = await this.getCurrentSubscription(userId);
 
-    // If user has no active paid subscription, subscription expired, or is in read-only mode, block all write actions
+    const allowedStatuses = ['ACTIVE', 'CANCELLED'];
+
+    // If user has no active paid subscription, subscription expired, or is in read-only mode, block all write/paid actions
     if (
       !current.plan ||
       current.status === 'NONE' ||
+      !allowedStatuses.includes(current.status) ||
       current.isExpired ||
       current.isReadOnly ||
       current.effectiveStatus === 'EXPIRED' ||
@@ -417,6 +476,10 @@ export class SubscriptionService {
       err.code = 'SUBSCRIPTION_REQUIRED';
       err.upgradeRecommendation = 'PERSONAL';
       throw err;
+    }
+
+    if (action === 'REQUIRE_ACTIVE') {
+      return true;
     }
 
     const { plan, usage } = current;
@@ -659,10 +722,10 @@ export class SubscriptionService {
   }
 
   /**
-   * Allows host to switch or downgrade plan (e.g. to Free)
-   * Preserves all existing contacts, events, and members
+   * Direct plan switching without payment is disabled.
+   * Paid plans (Personal, Family, Family Plus) may only be activated via verified Razorpay payment/webhook or Super Admin adjustment.
    */
-  async switchPlan(userId, { targetPlanId, targetPlanCode }) {
+  async switchPlan(_userId, { targetPlanId, targetPlanCode }) {
     let targetPlan = null;
     if (targetPlanId) {
       targetPlan = await prisma.subscriptionPlan.findUnique({ where: { id: targetPlanId } });
@@ -670,60 +733,18 @@ export class SubscriptionService {
       targetPlan = await prisma.subscriptionPlan.findUnique({ where: { code: targetPlanCode.toUpperCase() } });
     }
 
-    if (!targetPlan || !targetPlan.isActive || targetPlan.isLegacy) {
+    if (!targetPlan || !targetPlan.isActive || targetPlan.isLegacy || targetPlan.code === 'FREE' || targetPlan.code === 'TRIAL') {
       const err = new Error('Requested plan is not available.');
       err.statusCode = 404;
       throw err;
     }
 
-    const currentSub = await prisma.userSubscription.findUnique({
-      where: { userId },
-      include: { plan: true }
-    });
-
-    const isDowngrade = currentSub ? targetPlan.tier < currentSub.plan.tier : false;
-    const now = new Date();
-    const periodEnd = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
-    const expiresAt = targetPlan.priceMonthly === 0
-      ? new Date(now.getTime() + 3650 * 24 * 60 * 60 * 1000) // 10 years for Free
-      : periodEnd;
-
-    const updated = await prisma.userSubscription.upsert({
-      where: { userId },
-      create: {
-        userId,
-        planId: targetPlan.id,
-        status: 'ACTIVE',
-        billingCycle: 'MONTHLY',
-        startsAt: now,
-        expiresAt,
-        currentPeriodStartsAt: now,
-        currentPeriodEndsAt: periodEnd
-      },
-      update: {
-        planId: targetPlan.id,
-        status: 'ACTIVE',
-        billingCycle: 'MONTHLY',
-        currentPeriodStartsAt: now,
-        currentPeriodEndsAt: periodEnd
-      },
-      include: { plan: true }
-    });
-
-    await prisma.subscriptionHistory.create({
-      data: {
-        userId,
-        planId: targetPlan.id,
-        status: 'ACTIVE',
-        startsAt: now,
-        expiresAt,
-        reason: isDowngrade ? 'PLAN_DOWNGRADE' : 'PLAN_UPGRADE',
-        notes: `Plan changed to ${targetPlan.name} (${targetPlan.code}). All existing records preserved.`,
-        performedBy: 'USER'
-      }
-    });
-
-    return updated;
+    const err = new Error(
+      'Direct plan activation without payment is not permitted. Please complete Razorpay checkout verification to activate or change your subscription.'
+    );
+    err.statusCode = 403;
+    err.code = 'PAYMENT_REQUIRED';
+    throw err;
   }
 
   /**

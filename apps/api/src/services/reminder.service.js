@@ -33,8 +33,9 @@ export class ReminderService {
    * @param {{ daysAhead?: number }} options
    */
   async getUpcomingReminders(userId, options = {}) {
-    // 1. Enforce subscription entitlement
-    await subscriptionService.enforceLimit(userId, 'USE_REMINDERS');
+    // 1. Enforce subscription entitlement (including explicit reminder type if requested)
+    const requestedType = options.type ? String(options.type).toUpperCase() : undefined;
+    await subscriptionService.enforceLimit(userId, 'USE_REMINDERS', requestedType ? { reminderType: requestedType } : {});
 
     const sub = await subscriptionService.getCurrentSubscription(userId);
     const plan = sub.plan;
@@ -156,6 +157,8 @@ export class ReminderService {
    * Retrieves notification settings and delivery preferences
    */
   async getSettings(userId) {
+    await subscriptionService.enforceLimit(userId, 'USE_REMINDERS');
+
     const user = await prisma.user.findUnique({
       where: { id: userId },
       select: { email: true, mobile: true }

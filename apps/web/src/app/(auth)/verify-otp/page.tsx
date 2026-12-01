@@ -108,6 +108,14 @@ function VerifyOtpContent() {
       // Check if profile is complete (requires name)
       if (response.user.isProfileComplete === false || !response.user.name) {
         router.push('/complete-profile');
+      } else if (response.isNewUser || !response.user.hasActivePaidSubscription) {
+        // Newly registered or unpaid users are directed to subscription plan selection
+        if (response.user.subscription?.plan?.code === 'FREE' && !response.isNewUser) {
+          // Existing Free users retain login access to billing and read-only existing data
+          router.push('/dashboard');
+        } else {
+          router.push('/subscription/plans');
+        }
       } else {
         router.push('/dashboard');
       }

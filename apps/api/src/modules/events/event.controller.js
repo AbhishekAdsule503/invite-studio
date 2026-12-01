@@ -4,7 +4,7 @@ import rsvpService from '../../services/rsvp.service.js';
 export async function listEvents(req, res, next) {
   try {
     const { search, eventType, page, limit } = req.query;
-    const result = await eventService.listEvents(req.user.id, {
+    const result = await eventService.listEvents(req.tenantId || req.user.id, {
       search,
       eventType,
       page,
@@ -21,7 +21,7 @@ export async function listEvents(req, res, next) {
 
 export async function getEvent(req, res, next) {
   try {
-    const event = await eventService.getEventById(req.user.id, req.params.id);
+    const event = await eventService.getEventById(req.tenantId || req.user.id, req.params.id);
     return res.status(200).json({
       success: true,
       event
@@ -33,7 +33,7 @@ export async function getEvent(req, res, next) {
 
 export async function createEvent(req, res, next) {
   try {
-    const event = await eventService.createEvent(req.user.id, req.body);
+    const event = await eventService.createEvent(req.tenantId || req.user.id, req.body);
     return res.status(201).json({
       success: true,
       event,
@@ -46,7 +46,7 @@ export async function createEvent(req, res, next) {
 
 export async function updateEvent(req, res, next) {
   try {
-    const event = await eventService.updateEvent(req.user.id, req.params.id, req.body);
+    const event = await eventService.updateEvent(req.tenantId || req.user.id, req.params.id, req.body);
     return res.status(200).json({
       success: true,
       event,
@@ -59,7 +59,7 @@ export async function updateEvent(req, res, next) {
 
 export async function deleteEvent(req, res, next) {
   try {
-    const result = await eventService.deleteEvent(req.user.id, req.params.id);
+    const result = await eventService.deleteEvent(req.tenantId || req.user.id, req.params.id);
     return res.status(200).json(result);
   } catch (error) {
     next(error);
@@ -70,7 +70,7 @@ export async function deleteEvent(req, res, next) {
 export async function listEventGuests(req, res, next) {
   try {
     const { search, page, limit } = req.query;
-    const result = await eventService.listEventGuests(req.user.id, req.params.id, {
+    const result = await eventService.listEventGuests(req.tenantId || req.user.id, req.params.id, {
       search,
       page,
       limit
@@ -87,7 +87,7 @@ export async function listEventGuests(req, res, next) {
 export async function addExistingGuests(req, res, next) {
   try {
     const { guestIds } = req.body;
-    const result = await eventService.addExistingGuestsToEvent(req.user.id, req.params.id, guestIds);
+    const result = await eventService.addExistingGuestsToEvent(req.tenantId || req.user.id, req.params.id, guestIds);
     return res.status(200).json(result);
   } catch (error) {
     next(error);
@@ -96,7 +96,7 @@ export async function addExistingGuests(req, res, next) {
 
 export async function addNewGuest(req, res, next) {
   try {
-    const result = await eventService.addNewGuestToEvent(req.user.id, req.params.id, req.body);
+    const result = await eventService.addNewGuestToEvent(req.tenantId || req.user.id, req.params.id, req.body);
     return res.status(201).json(result);
   } catch (error) {
     next(error);
@@ -106,7 +106,7 @@ export async function addNewGuest(req, res, next) {
 export async function removeEventGuest(req, res, next) {
   try {
     const result = await eventService.removeGuestFromEvent(
-      req.user.id,
+      req.tenantId || req.user.id,
       req.params.id,
       req.params.eventGuestId
     );
@@ -122,7 +122,7 @@ export async function removeEventGuest(req, res, next) {
 
 export async function getEventRsvpSummary(req, res, next) {
   try {
-    const summary = await rsvpService.getEventRsvpSummary(req.user.id, req.params.id);
+    const summary = await rsvpService.getEventRsvpSummary(req.tenantId || req.user.id, req.params.id);
     return res.status(200).json(summary);
   } catch (error) {
     next(error);
@@ -131,7 +131,7 @@ export async function getEventRsvpSummary(req, res, next) {
 
 export async function getOverallRsvpSummary(req, res, next) {
   try {
-    const summary = await rsvpService.getOverallRsvpSummary(req.user.id);
+    const summary = await rsvpService.getOverallRsvpSummary(req.tenantId || req.user.id);
     return res.status(200).json(summary);
   } catch (error) {
     next(error);

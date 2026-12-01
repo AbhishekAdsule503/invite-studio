@@ -364,6 +364,40 @@ export class AuthService {
       }
     });
 
+    const hasDirectPaidSub = Boolean(
+      user.subscription &&
+      user.subscription.plan &&
+      !user.subscription.plan.isLegacy &&
+      user.subscription.plan.isActive !== false &&
+      !['FREE', 'TRIAL'].includes(user.subscription.plan.code) &&
+      (user.subscription.status === 'ACTIVE' || user.subscription.status === 'CANCELLED') &&
+      new Date(user.subscription.expiresAt).getTime() > Date.now()
+    );
+
+    const activeWorkspaceMembership = !hasDirectPaidSub
+      ? await prisma.workspaceMember.findFirst({
+          where: { userId: user.id, status: 'ACCEPTED' },
+          include: {
+            workspace: {
+              select: {
+                subscription: { include: { plan: true } }
+              }
+            }
+          }
+        })
+      : null;
+
+    const ownerSub = activeWorkspaceMembership?.workspace?.subscription;
+    const hasSharedPaidSub = Boolean(
+      ownerSub &&
+      ownerSub.plan &&
+      !ownerSub.plan.isLegacy &&
+      ownerSub.plan.isActive !== false &&
+      (ownerSub.plan.maxWorkspaceMembers || 1) > 1 &&
+      (ownerSub.status === 'ACTIVE' || ownerSub.status === 'CANCELLED') &&
+      new Date(ownerSub.expiresAt).getTime() > Date.now()
+    );
+
     const sanitizedUser = {
       id: user.id,
       mobile: user.mobile || null,
@@ -372,6 +406,8 @@ export class AuthService {
       emailVerifiedAt: user.emailVerifiedAt,
       role: user.role,
       subscription: user.subscription,
+      hasActivePaidSubscription: hasDirectPaidSub || hasSharedPaidSub || user.role === 'SUPER_ADMIN',
+      hasSharedWorkspaceAccess: hasSharedPaidSub,
       isProfileComplete
     };
 
@@ -700,6 +736,7 @@ export class AuthService {
           select: {
             id: true,
             status: true,
+            billingCycle: true,
             startsAt: true,
             expiresAt: true,
             plan: {
@@ -707,6 +744,9 @@ export class AuthService {
                 id: true,
                 name: true,
                 code: true,
+                tier: true,
+                isActive: true,
+                isLegacy: true,
                 maxEvents: true,
                 maxGuestsPerEvent: true
               }
@@ -722,6 +762,40 @@ export class AuthService {
       throw err;
     }
 
+    const hasDirectPaidSub = Boolean(
+      user.subscription &&
+      user.subscription.plan &&
+      !user.subscription.plan.isLegacy &&
+      user.subscription.plan.isActive !== false &&
+      !['FREE', 'TRIAL'].includes(user.subscription.plan.code) &&
+      (user.subscription.status === 'ACTIVE' || user.subscription.status === 'CANCELLED') &&
+      new Date(user.subscription.expiresAt).getTime() > Date.now()
+    );
+
+    const activeWorkspaceMembership = !hasDirectPaidSub
+      ? await prisma.workspaceMember.findFirst({
+          where: { userId: user.id, status: 'ACCEPTED' },
+          include: {
+            workspace: {
+              select: {
+                subscription: { include: { plan: true } }
+              }
+            }
+          }
+        })
+      : null;
+
+    const ownerSub = activeWorkspaceMembership?.workspace?.subscription;
+    const hasSharedPaidSub = Boolean(
+      ownerSub &&
+      ownerSub.plan &&
+      !ownerSub.plan.isLegacy &&
+      ownerSub.plan.isActive !== false &&
+      (ownerSub.plan.maxWorkspaceMembers || 1) > 1 &&
+      (ownerSub.status === 'ACTIVE' || ownerSub.status === 'CANCELLED') &&
+      new Date(ownerSub.expiresAt).getTime() > Date.now()
+    );
+
     const isProfileComplete = Boolean(
       user.name && user.name.trim().length > 0 &&
       user.email && user.email.trim().length > 0
@@ -729,6 +803,8 @@ export class AuthService {
 
     return {
       ...user,
+      hasActivePaidSubscription: hasDirectPaidSub || hasSharedPaidSub || user.role === 'SUPER_ADMIN',
+      hasSharedWorkspaceAccess: hasSharedPaidSub,
       isProfileComplete
     };
   }
@@ -747,7 +823,10 @@ export class AuthService {
         include: { subscription: { include: { plan: true } } }
       });
       if (!user) {
-        let trialPlan = await prisma.subscriptionPlan.findFirst({ where: { isActive: true } });
+        let trialPlan = await prisma.subscriptionPlan.findFirst({
+          where: { isActive: true, isLegacy: false },
+          orderBy: { tier: 'desc' }
+        });
         user = await prisma.user.create({
           data: {
             email,
@@ -776,7 +855,10 @@ export class AuthService {
         include: { subscription: { include: { plan: true } } }
       });
       if (!user) {
-        let trialPlan = await prisma.subscriptionPlan.findFirst({ where: { isActive: true } });
+        let trialPlan = await prisma.subscriptionPlan.findFirst({
+          where: { isActive: true, isLegacy: false },
+          orderBy: { tier: 'desc' }
+        });
         user = await prisma.user.create({
           data: {
             mobile,

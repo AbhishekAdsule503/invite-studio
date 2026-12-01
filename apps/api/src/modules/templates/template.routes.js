@@ -1,6 +1,8 @@
 import { Router } from 'express';
 import multer from 'multer';
 import { authenticateToken } from '../../middlewares/auth.js';
+import { enforceTenant } from '../../middlewares/tenant.js';
+import { requireActiveSubscription, enforceCustomTemplatePermission } from '../../middlewares/subscriptionLimits.js';
 import { requireRole } from '../../middlewares/roles.js';
 import * as templateController from './template.controller.js';
 
@@ -25,10 +27,11 @@ const router = Router();
 // All template endpoints require user authentication and HOST/SUPER_ADMIN role
 router.use(authenticateToken);
 router.use(requireRole('HOST', 'SUPER_ADMIN'));
+router.use(enforceTenant);
 
 router.get('/', templateController.listTemplates);
-router.post('/upload', upload.single('image'), templateController.uploadTemplateImage);
+router.post('/upload', requireActiveSubscription, enforceCustomTemplatePermission, upload.single('image'), templateController.uploadTemplateImage);
 router.get('/:id', templateController.getTemplate);
-router.post('/', upload.single('image'), templateController.createTemplate);
+router.post('/', requireActiveSubscription, enforceCustomTemplatePermission, upload.single('image'), templateController.createTemplate);
 
 export default router;

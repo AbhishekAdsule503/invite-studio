@@ -4,7 +4,7 @@ import excelService from '../../services/excel.service.js';
 export async function listGuests(req, res, next) {
   try {
     const { search, relation, page, limit, sortBy, sortOrder } = req.query;
-    const result = await guestService.listGuests(req.user.id, {
+    const result = await guestService.listGuests(req.tenantId || req.user.id, {
       search,
       relation,
       page,
@@ -23,7 +23,7 @@ export async function listGuests(req, res, next) {
 
 export async function getGuest(req, res, next) {
   try {
-    const guest = await guestService.getGuestById(req.user.id, req.params.id);
+    const guest = await guestService.getGuestById(req.tenantId || req.user.id, req.params.id);
     return res.status(200).json({
       success: true,
       guest
@@ -35,7 +35,7 @@ export async function getGuest(req, res, next) {
 
 export async function createGuest(req, res, next) {
   try {
-    const guest = await guestService.createGuest(req.user.id, req.body);
+    const guest = await guestService.createGuest(req.tenantId || req.user.id, req.body);
     return res.status(201).json({
       success: true,
       guest,
@@ -48,7 +48,7 @@ export async function createGuest(req, res, next) {
 
 export async function updateGuest(req, res, next) {
   try {
-    const guest = await guestService.updateGuest(req.user.id, req.params.id, req.body);
+    const guest = await guestService.updateGuest(req.tenantId || req.user.id, req.params.id, req.body);
     return res.status(200).json({
       success: true,
       guest,
@@ -61,7 +61,7 @@ export async function updateGuest(req, res, next) {
 
 export async function deleteGuest(req, res, next) {
   try {
-    const result = await guestService.deleteGuest(req.user.id, req.params.id);
+    const result = await guestService.deleteGuest(req.tenantId || req.user.id, req.params.id);
     return res.status(200).json(result);
   } catch (error) {
     next(error);
@@ -71,7 +71,7 @@ export async function deleteGuest(req, res, next) {
 export async function bulkDeleteGuests(req, res, next) {
   try {
     const { guestIds } = req.body;
-    const result = await guestService.bulkDeleteGuests(req.user.id, guestIds);
+    const result = await guestService.bulkDeleteGuests(req.tenantId || req.user.id, guestIds);
     return res.status(200).json(result);
   } catch (error) {
     next(error);
@@ -98,7 +98,7 @@ export async function previewImport(req, res, next) {
       });
     }
 
-    const preview = await excelService.parseAndPreviewImport(req.user.id, req.file.buffer);
+    const preview = await excelService.parseAndPreviewImport(req.tenantId || req.user.id, req.file.buffer);
     return res.status(200).json({
       success: true,
       ...preview
@@ -111,7 +111,7 @@ export async function previewImport(req, res, next) {
 export async function confirmImport(req, res, next) {
   try {
     const { rows } = req.body;
-    const result = await excelService.confirmImport(req.user.id, rows);
+    const result = await excelService.confirmImport(req.tenantId || req.user.id, rows);
     return res.status(200).json(result);
   } catch (error) {
     next(error);
@@ -120,7 +120,7 @@ export async function confirmImport(req, res, next) {
 
 export async function exportGuests(req, res, next) {
   try {
-    const buffer = await excelService.exportGuests(req.user.id);
+    const buffer = await excelService.exportGuests(req.tenantId || req.user.id);
     res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     res.setHeader('Content-Disposition', `attachment; filename="my_guests_${Date.now()}.xlsx"`);
     return res.send(buffer);

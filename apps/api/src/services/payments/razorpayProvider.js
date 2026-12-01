@@ -125,6 +125,13 @@ export class RazorpayProvider extends PaymentProvider {
       }
     }
 
+    // In production, never simulate orders without real Razorpay credentials
+    if (config.isProduction) {
+      const err = new Error('Payment gateway credentials are not configured in production.');
+      err.statusCode = 503;
+      throw err;
+    }
+
     // Sandbox-ready mode: Standardized simulated order for local development/testing
     const orderId = `order_sbx_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`;
     return {
@@ -149,7 +156,10 @@ export class RazorpayProvider extends PaymentProvider {
     }
 
     this._refreshState();
-    const secret = this.keySecret || 'sandbox_razorpay_secret_test_key';
+    const secret = this.keySecret || (config.isProduction ? '' : 'sandbox_razorpay_secret_test_key');
+    if (!secret) {
+      return false;
+    }
     const payload = `${orderId}|${paymentId}`;
     const expectedSignature = crypto
       .createHmac('sha256', secret)
@@ -173,6 +183,9 @@ export class RazorpayProvider extends PaymentProvider {
    * Generates a valid test signature for sandbox testing
    */
   generateSandboxSignature(orderId, paymentId) {
+    if (config.isProduction) {
+      throw new Error('Sandbox signature generation is disabled in production.');
+    }
     this._refreshState();
     const secret = this.keySecret || 'sandbox_razorpay_secret_test_key';
     const payload = `${orderId}|${paymentId}`;
@@ -188,7 +201,10 @@ export class RazorpayProvider extends PaymentProvider {
     }
 
     this._refreshState();
-    const secret = this.webhookSecret || this.keySecret || 'sandbox_razorpay_secret_test_key';
+    const secret = this.webhookSecret || this.keySecret || (config.isProduction ? '' : 'sandbox_razorpay_secret_test_key');
+    if (!secret) {
+      return false;
+    }
 
     // 1. Official Razorpay SDK webhook validator
     try {

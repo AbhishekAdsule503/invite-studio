@@ -6,6 +6,8 @@ import {
   rsvpSubmitSchema
 } from '@smart-invitation/shared';
 import { authenticateToken } from '../../middlewares/auth.js';
+import { enforceTenant } from '../../middlewares/tenant.js';
+import { requireActiveSubscription } from '../../middlewares/subscriptionLimits.js';
 import { validateRequest } from '../../middlewares/validateRequest.js';
 import * as invitationController from './invitation.controller.js';
 
@@ -32,14 +34,18 @@ router.post(
   invitationController.submitPublicRsvp
 );
 
-// PROTECTED HOST INVITATION ROUTES - Require authentication
+// PROTECTED HOST INVITATION ROUTES - Require authentication & tenant context
 router.use(authenticateToken);
+router.use(enforceTenant);
 
-router.post('/', validateRequest(invitationCreateSchema), invitationController.createInvitations);
+// Read operations (retained in read-only mode for existing data)
 router.get('/', invitationController.listInvitations);
 router.get('/:id', invitationController.getInvitation);
-router.put('/:id', validateRequest(invitationUpdateSchema), invitationController.updateInvitation);
-router.post('/:id/mark-sent', invitationController.markInvitationSent);
-router.delete('/:id', invitationController.deleteInvitation);
+
+// Write operations (require active paid subscription)
+router.post('/', requireActiveSubscription, validateRequest(invitationCreateSchema), invitationController.createInvitations);
+router.put('/:id', requireActiveSubscription, validateRequest(invitationUpdateSchema), invitationController.updateInvitation);
+router.post('/:id/mark-sent', requireActiveSubscription, invitationController.markInvitationSent);
+router.delete('/:id', requireActiveSubscription, invitationController.deleteInvitation);
 
 export default router;

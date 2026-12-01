@@ -31,8 +31,12 @@ export default function CompleteProfilePage() {
       if (!isAuthenticated) {
         router.replace('/login');
       } else if (user && user.name && user.email) {
-        // Profile is already complete
-        router.replace('/dashboard');
+        // Profile is already complete; direct unpaid users to plan selection
+        if (user.hasActivePaidSubscription || user.subscription?.plan?.code === 'FREE') {
+          router.replace('/dashboard');
+        } else {
+          router.replace('/subscription/plans');
+        }
       } else if (user) {
         // Prepopulate if partial data exists
         if (user.name) setName(user.name);
@@ -71,7 +75,11 @@ export default function CompleteProfilePage() {
     try {
       const updatedUser = await authService.completeProfile(cleanName, cleanEmail);
       updateUser(updatedUser);
-      router.push('/dashboard');
+      if (updatedUser.hasActivePaidSubscription) {
+        router.push('/dashboard');
+      } else {
+        router.push('/subscription/plans');
+      }
     } catch (err: unknown) {
       const errorMsg =
         (err as { response?: { data?: { error?: string } } })?.response?.data?.error ||

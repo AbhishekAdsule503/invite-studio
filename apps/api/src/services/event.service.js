@@ -136,6 +136,8 @@ export class EventService {
    * Update an event (tenant isolated)
    */
   async updateEvent(userId, eventId, data) {
+    await subscriptionService.enforceLimit(userId, 'REQUIRE_ACTIVE');
+
     const existing = await prisma.event.findFirst({
       where: { id: eventId, userId }
     });
@@ -196,6 +198,8 @@ export class EventService {
    * Delete an event (tenant isolated, cascades event-guest links)
    */
   async deleteEvent(userId, eventId) {
+    await subscriptionService.enforceLimit(userId, 'REQUIRE_ACTIVE');
+
     const existing = await prisma.event.findFirst({
       where: { id: eventId, userId }
     });
@@ -284,6 +288,8 @@ export class EventService {
    * Assign existing permanent guests to an event (Option 1)
    */
   async addExistingGuestsToEvent(userId, eventId, guestIds) {
+    await subscriptionService.enforceLimit(userId, 'REQUIRE_ACTIVE');
+
     const event = await prisma.event.findFirst({
       where: { id: eventId, userId }
     });
@@ -452,6 +458,8 @@ export class EventService {
    * Remove a guest from an event (Does NOT delete permanent guest!)
    */
   async removeGuestFromEvent(userId, eventId, eventGuestId) {
+    await subscriptionService.enforceLimit(userId, 'REQUIRE_ACTIVE');
+
     const event = await prisma.event.findFirst({
       where: { id: eventId, userId }
     });

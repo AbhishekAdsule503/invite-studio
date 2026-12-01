@@ -3,12 +3,16 @@ import apiClient from '@/lib/api';
 export interface UserSubscription {
   id: string;
   status: string;
+  billingCycle?: string;
   startsAt: string;
   expiresAt: string;
   plan: {
     id: string;
     name: string;
     code: string;
+    tier?: number;
+    isActive?: boolean;
+    isLegacy?: boolean;
     maxEvents: number;
     maxGuestsPerEvent: number;
   };
@@ -20,7 +24,9 @@ export interface User {
   name?: string | null;
   email?: string | null;
   role: 'HOST' | 'SUPER_ADMIN';
-  subscription?: UserSubscription;
+  subscription?: UserSubscription | null;
+  hasActivePaidSubscription?: boolean;
+  hasSharedWorkspaceAccess?: boolean;
   isProfileComplete?: boolean;
 }
 

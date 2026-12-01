@@ -65,6 +65,10 @@ export function errorHandler(err, _req, res, _next) {
   return res.status(statusCode).json({
     success: false,
     error: message,
+    ...(err.code && statusCode < 500 && { code: err.code }),
+    ...(err.upgradeRecommendation !== undefined && statusCode < 500 && { upgradeRecommendation: err.upgradeRecommendation }),
+    ...(err.currentUsage !== undefined && statusCode < 500 && { currentUsage: err.currentUsage }),
+    ...(err.maxUsage !== undefined && statusCode < 500 && { maxUsage: err.maxUsage }),
     ...(process.env.NODE_ENV === 'development' && { stack: err.stack })
   });
 }

@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import prisma from '../database/prisma.js';
 import { config } from '../config/env.js';
 import templateService from './template.service.js';
+import subscriptionService from './subscription.service.js';
 import {
   calculateEffectiveDeadline,
   formatWhatsAppInvitationMessage
@@ -20,6 +21,9 @@ export class InvitationService {
    * Generates or updates invitations for assigned event guests (tenant isolated)
    */
   async generateInvitations(userId, { eventId, templateId, eventGuestIds, customMessage, coverImageUrl, regenerate = false }) {
+    // 0. Enforce active paid subscription before creating/updating invitation campaign links
+    await subscriptionService.enforceLimit(userId, 'REQUIRE_ACTIVE');
+
     // 1. Verify event ownership
     const event = await prisma.event.findFirst({
       where: { id: eventId, userId }
@@ -297,6 +301,8 @@ export class InvitationService {
    * Update invitation message or template (tenant isolated)
    */
   async updateInvitation(userId, invitationId, data) {
+    await subscriptionService.enforceLimit(userId, 'REQUIRE_ACTIVE');
+
     const existing = await prisma.invitation.findUnique({
       where: { id: invitationId },
       include: { event: true }
@@ -331,6 +337,8 @@ export class InvitationService {
    * Mark invitation as sent manually by host (tenant isolated)
    */
   async markInvitationSent(userId, invitationId) {
+    await subscriptionService.enforceLimit(userId, 'REQUIRE_ACTIVE');
+
     const existing = await prisma.invitation.findUnique({
       where: { id: invitationId },
       include: { event: true }
@@ -361,6 +369,8 @@ export class InvitationService {
    * Delete an invitation (tenant isolated)
    */
   async deleteInvitation(userId, invitationId) {
+    await subscriptionService.enforceLimit(userId, 'REQUIRE_ACTIVE');
+
     const existing = await prisma.invitation.findUnique({
       where: { id: invitationId },
       include: { event: true }

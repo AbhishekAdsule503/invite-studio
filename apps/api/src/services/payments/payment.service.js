@@ -14,13 +14,18 @@ export class PaymentService {
       where: { id: planId }
     });
 
-    if (!plan || !plan.isActive || plan.isLegacy) {
+    if (
+      !plan ||
+      !plan.isActive ||
+      plan.isLegacy ||
+      !['PERSONAL', 'FAMILY', 'FAMILY_PLUS'].includes(plan.code)
+    ) {
       const err = new Error('Requested subscription plan does not exist or is inactive.');
       err.statusCode = 404;
       throw err;
     }
 
-    if (plan.code === 'TRIAL' || (plan.priceYearly <= 0 && (!plan.priceMonthly || plan.priceMonthly <= 0))) {
+    if (plan.code === 'TRIAL' || plan.code === 'FREE' || (plan.priceYearly <= 0 && (!plan.priceMonthly || plan.priceMonthly <= 0))) {
       const err = new Error('Free or trial plans do not require payment processing.');
       err.statusCode = 400;
       throw err;
@@ -142,6 +147,13 @@ export class PaymentService {
       throw err;
     }
 
+    // Reject refunded transactions
+    if (transaction.status === 'REFUNDED') {
+      const err = new Error('Refunded payment transactions cannot activate a subscription.');
+      err.statusCode = 400;
+      throw err;
+    }
+
     // Idempotency check: If already SUCCESS, return existing activation
     if (transaction.status === 'SUCCESS') {
       const existingSub = await prisma.userSubscription.findUnique({
@@ -198,6 +210,7 @@ export class PaymentService {
     const durationDays = cycle === 'MONTHLY' ? 30 : 365;
     const now = new Date();
     const expiresAt = new Date(now.getTime() + durationDays * 24 * 60 * 60 * 1000);
+    const periodEndsAt = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
 
     const subscription = await prisma.userSubscription.upsert({
       where: { userId },
@@ -208,6 +221,10 @@ export class PaymentService {
         billingCycle: cycle,
         startsAt: now,
         expiresAt,
+        currentPeriodStartsAt: now,
+        currentPeriodEndsAt: periodEndsAt,
+        monthlyAutomatedWhatsAppCount: 0,
+        gracePeriodEndsAt: null,
         paymentProvider: 'RAZORPAY',
         paymentId
       },
@@ -217,6 +234,10 @@ export class PaymentService {
         billingCycle: cycle,
         startsAt: now,
         expiresAt,
+        currentPeriodStartsAt: now,
+        currentPeriodEndsAt: periodEndsAt,
+        monthlyAutomatedWhatsAppCount: 0,
+        gracePeriodEndsAt: null,
         cancelledAt: null,
         paymentProvider: 'RAZORPAY',
         paymentId
@@ -283,18 +304,37 @@ export class PaymentService {
 
     // Idempotency: Check if webhook event was already processed
     if (eventId) {
-      const existing = await prisma.paymentTransaction.findUnique({
+      const existingTx = await prisma.paymentTransaction.findUnique({
         where: { webhookEventId: eventId }
       });
-      if (existing) {
+      if (existingTx) {
+        return { received: true, alreadyProcessed: true };
+      }
+
+      const existingAudit = await prisma.auditLog.findFirst({
+        where: {
+          action: 'RAZORPAY_WEBHOOK_PROCESSED',
+          resourceId: eventId
+        }
+      });
+      if (existingAudit) {
         return { received: true, alreadyProcessed: true };
       }
     }
 
     if (eventType === 'order.paid' || eventType === 'payment.captured') {
-      const entity = payload.payload?.payment?.entity || payload.payload?.order?.entity;
-      const orderId = entity?.order_id || entity?.id;
-      const paymentId = entity?.id;
+      const paymentEntity = payload.payload?.payment?.entity;
+      const orderEntity = payload.payload?.order?.entity;
+      const orderId = paymentEntity?.order_id || orderEntity?.id;
+      const paymentId = paymentEntity?.id || null;
+
+      // Reject non-captured/non-paid statuses if explicitly included
+      if (
+        (paymentEntity?.status && !['captured', 'paid'].includes(paymentEntity.status)) ||
+        (orderEntity?.status && orderEntity.status !== 'paid')
+      ) {
+        return { received: true, event: eventType, ignored: true, reason: 'Payment not captured/paid' };
+      }
 
       if (orderId) {
         const transaction = await prisma.paymentTransaction.findUnique({
@@ -303,6 +343,20 @@ export class PaymentService {
         });
 
         if (transaction) {
+          // Verify paid amount & currency match stored order transaction
+          const paidAmount = paymentEntity?.amount ?? orderEntity?.amount_paid ?? orderEntity?.amount;
+          const paidCurrency = paymentEntity?.currency ?? orderEntity?.currency;
+          if (paidAmount !== undefined && paidAmount < transaction.amount) {
+            const err = new Error('Webhook payment amount mismatch.');
+            err.statusCode = 400;
+            throw err;
+          }
+          if (paidCurrency && paidCurrency !== transaction.currency) {
+            const err = new Error('Webhook payment currency mismatch.');
+            err.statusCode = 400;
+            throw err;
+          }
+
           if (transaction.status === 'SUCCESS') {
             // Already verified via client or previous webhook; store webhookEventId for deduplication
             if (eventId && !transaction.webhookEventId) {
@@ -318,6 +372,7 @@ export class PaymentService {
           const durationDays = cycle === 'MONTHLY' ? 30 : 365;
           const now = new Date();
           const expiresAt = new Date(now.getTime() + durationDays * 24 * 60 * 60 * 1000);
+          const periodEndsAt = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
 
           await prisma.paymentTransaction.update({
             where: { id: transaction.id },
@@ -337,6 +392,10 @@ export class PaymentService {
               billingCycle: cycle,
               startsAt: now,
               expiresAt,
+              currentPeriodStartsAt: now,
+              currentPeriodEndsAt: periodEndsAt,
+              monthlyAutomatedWhatsAppCount: 0,
+              gracePeriodEndsAt: null,
               paymentProvider: 'RAZORPAY',
               paymentId
             },
@@ -346,6 +405,10 @@ export class PaymentService {
               billingCycle: cycle,
               startsAt: now,
               expiresAt,
+              currentPeriodStartsAt: now,
+              currentPeriodEndsAt: periodEndsAt,
+              monthlyAutomatedWhatsAppCount: 0,
+              gracePeriodEndsAt: null,
               cancelledAt: null,
               paymentProvider: 'RAZORPAY',
               paymentId
@@ -366,6 +429,9 @@ export class PaymentService {
           });
         }
       }
+    } else if (eventType === 'payment.authorized') {
+      // Authorized but NOT captured: keep transaction PENDING and do NOT activate subscription
+      return { received: true, event: eventType, activated: false, status: 'PENDING' };
     } else if (eventType === 'payment.failed') {
       const entity = payload.payload?.payment?.entity;
       const orderId = entity?.order_id;
@@ -401,6 +467,126 @@ export class PaymentService {
           });
         }
       }
+    } else if (eventType === 'payment.refunded' || eventType === 'refund.processed') {
+      const paymentEntity = payload.payload?.payment?.entity;
+      const refundEntity = payload.payload?.refund?.entity;
+      const paymentId = paymentEntity?.id || refundEntity?.payment_id;
+      const orderId = paymentEntity?.order_id;
+
+      const transaction = await prisma.paymentTransaction.findFirst({
+        where: {
+          OR: [
+            ...(paymentId ? [{ paymentId }] : []),
+            ...(orderId ? [{ orderId }] : [])
+          ]
+        }
+      });
+
+      if (transaction) {
+        await prisma.paymentTransaction.update({
+          where: { id: transaction.id },
+          data: { status: 'REFUNDED', webhookEventId: eventId }
+        });
+
+        const activeSub = await prisma.userSubscription.findUnique({
+          where: { userId: transaction.userId }
+        });
+        if (activeSub && (!paymentId || activeSub.paymentId === paymentId)) {
+          const now = new Date();
+          await prisma.userSubscription.update({
+            where: { id: activeSub.id },
+            data: { status: 'EXPIRED', expiresAt: now }
+          });
+          await prisma.subscriptionHistory.create({
+            data: {
+              userId: transaction.userId,
+              planId: activeSub.planId,
+              status: 'EXPIRED',
+              startsAt: activeSub.startsAt,
+              expiresAt: now,
+              reason: 'WEBHOOK_REFUND_PROCESSED',
+              notes: `Subscription deactivated due to payment refund (${paymentId || orderId})`,
+              performedBy: 'SYSTEM'
+            }
+          });
+        }
+      }
+    } else if (
+      eventType === 'subscription.pending' ||
+      eventType === 'subscription.halted' ||
+      eventType === 'subscription.cancelled' ||
+      eventType === 'subscription.completed' ||
+      eventType === 'subscription.expired' ||
+      eventType === 'subscription.activated' ||
+      eventType === 'subscription.charged'
+    ) {
+      const subEntity = payload.payload?.subscription?.entity;
+      const rzpSubId = subEntity?.id;
+      const notesUserId = subEntity?.notes?.userId;
+
+      if (rzpSubId || notesUserId) {
+        const userSub = await prisma.userSubscription.findFirst({
+          where: rzpSubId ? { razorpaySubscriptionId: rzpSubId } : { userId: notesUserId }
+        });
+
+        if (userSub) {
+          const now = new Date();
+          if (eventType === 'subscription.halted' || eventType === 'subscription.completed' || eventType === 'subscription.expired') {
+            await prisma.userSubscription.update({
+              where: { id: userSub.id },
+              data: { status: 'EXPIRED', autoRenew: false }
+            });
+          } else if (eventType === 'subscription.pending') {
+            // Pending renewal/charge must not extend access beyond entitled period
+            if (new Date(userSub.expiresAt).getTime() <= now.getTime()) {
+              await prisma.userSubscription.update({
+                where: { id: userSub.id },
+                data: { status: 'EXPIRED' }
+              });
+            }
+          } else if (eventType === 'subscription.cancelled') {
+            const periodEnd = subEntity?.current_end ? new Date(subEntity.current_end * 1000) : userSub.expiresAt;
+            await prisma.userSubscription.update({
+              where: { id: userSub.id },
+              data: {
+                status: 'CANCELLED',
+                cancelledAt: now,
+                autoRenew: false,
+                expiresAt: periodEnd
+              }
+            });
+          } else if (eventType === 'subscription.activated' || eventType === 'subscription.charged') {
+            if (subEntity?.status === 'active') {
+              const periodStart = subEntity?.current_start ? new Date(subEntity.current_start * 1000) : now;
+              const periodEnd = subEntity?.current_end
+                ? new Date(subEntity.current_end * 1000)
+                : new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
+              await prisma.userSubscription.update({
+                where: { id: userSub.id },
+                data: {
+                  status: 'ACTIVE',
+                  startsAt: periodStart,
+                  expiresAt: periodEnd,
+                  currentPeriodStartsAt: periodStart,
+                  currentPeriodEndsAt: periodEnd,
+                  cancelledAt: null
+                }
+              });
+            }
+          }
+        }
+      }
+    }
+
+    if (eventId) {
+      await prisma.auditLog.create({
+        data: {
+          action: 'RAZORPAY_WEBHOOK_PROCESSED',
+          resourceType: 'WebhookEvent',
+          resourceId: eventId,
+          metadata: JSON.stringify({ eventType })
+        }
+      });
     }
 
     return { received: true, event: eventType };

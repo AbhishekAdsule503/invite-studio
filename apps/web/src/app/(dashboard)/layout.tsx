@@ -1,9 +1,10 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import Link from 'next/link';
+import { useRouter, usePathname } from 'next/navigation';
 import Image from 'next/image';
-import { Menu, Sparkles, LogOut, ShieldCheck } from 'lucide-react';
+import { Menu, Sparkles, LogOut, ShieldCheck, Crown } from 'lucide-react';
 import { useAuth } from '@/features/auth/AuthContext';
 import { Sidebar } from '@/components/layout/Sidebar';
 
@@ -14,7 +15,12 @@ export default function DashboardLayout({
 }) {
   const { user, loading, isAuthenticated, logout } = useAuth();
   const router = useRouter();
+  const pathname = usePathname();
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+
+  const isSubscriptionRoute = pathname?.startsWith('/subscription');
+  const hasPaidAccess = Boolean(user?.hasActivePaidSubscription);
+  const isNewUnpaidUser = Boolean(user && user.role !== 'SUPER_ADMIN' && !user.subscription && !hasPaidAccess);
 
   useEffect(() => {
     if (!loading) {
@@ -22,9 +28,12 @@ export default function DashboardLayout({
         router.replace('/login');
       } else if (user && (user.isProfileComplete === false || !user.name || !user.email)) {
         router.replace('/complete-profile');
+      } else if (isNewUnpaidUser && !isSubscriptionRoute) {
+        // Newly registered users without a subscription must select & complete payment first
+        router.replace('/subscription/plans');
       }
     }
-  }, [loading, isAuthenticated, user, router]);
+  }, [loading, isAuthenticated, user, isNewUnpaidUser, isSubscriptionRoute, router]);
 
   // Loading skeleton while session hydrates
   if (loading) {
@@ -103,6 +112,24 @@ export default function DashboardLayout({
             <LogOut className="w-4 h-4" />
           </button>
         </header>
+
+        {/* Read-only / Upgrade Required Banner when user has no active paid subscription */}
+        {user && !hasPaidAccess && !isSubscriptionRoute && (
+          <div className="bg-[#380C19] text-white px-4 py-2.5 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#D8B66E]/30">
+            <div className="flex items-center gap-2">
+              <Crown className="w-4 h-4 text-[#D8B66E] shrink-0" />
+              <span>
+                <strong>Read-Only Mode:</strong> An active paid plan (Personal, Family, or Family Plus) is required to create events, add guests, or send invitations.
+              </span>
+            </div>
+            <Link
+              href="/subscription/plans"
+              className="inline-flex items-center justify-center px-3.5 py-1.5 rounded-full bg-[#D8B66E] text-[#2D0A17] font-bold hover:bg-[#E5C378] transition-colors shrink-0"
+            >
+              Select a Plan
+            </Link>
+          </div>
+        )}
 
         {/* Dynamic Page Content */}
         <main className="flex-1 bg-surface-ivory">

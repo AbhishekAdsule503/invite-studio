@@ -36,7 +36,7 @@ export class WorkspaceService {
     }
 
     const currentSub = await subscriptionService.getCurrentSubscription(effectiveOwnerId);
-    const maxMembers = currentSub.plan.maxWorkspaceMembers || 1;
+    const maxMembers = currentSub.plan?.maxWorkspaceMembers || 1;
 
     // Get all members and pending invitations for this workspace
     const members = await prisma.workspaceMember.findMany({
@@ -58,11 +58,17 @@ export class WorkspaceService {
       owner,
       isOwner: !isMemberOfOther,
       currentMemberRole: isMemberOfOther ? membership.role : 'OWNER',
-      plan: {
-        code: currentSub.plan.code,
-        name: currentSub.plan.name,
-        maxWorkspaceMembers: maxMembers
-      },
+      plan: currentSub.plan
+        ? {
+            code: currentSub.plan.code,
+            name: currentSub.plan.name,
+            maxWorkspaceMembers: maxMembers
+          }
+        : {
+            code: 'NONE',
+            name: 'No Active Plan',
+            maxWorkspaceMembers: 1
+          },
       membersCount: {
         totalOccupied,
         limit: maxMembers,
@@ -241,9 +247,28 @@ export class WorkspaceService {
       throw err;
     }
 
-    // Verify workspace capacity before accepting
+    // Verify workspace owner holds an active paid subscription supporting shared members & capacity
     const currentSub = await subscriptionService.getCurrentSubscription(invite.workspaceId);
+    if (
+      !currentSub.plan ||
+      currentSub.isExpired ||
+      currentSub.isReadOnly ||
+      (currentSub.status !== 'ACTIVE' && currentSub.status !== 'CANCELLED')
+    ) {
+      const err = new Error('The workspace owner does not have an active subscription to accept this invitation.');
+      err.statusCode = 403;
+      err.code = 'SUBSCRIPTION_REQUIRED';
+      throw err;
+    }
+
     const maxMembers = currentSub.plan.maxWorkspaceMembers || 1;
+    if (maxMembers <= 1) {
+      const err = new Error('The workspace plan does not allow shared family members.');
+      err.statusCode = 403;
+      err.code = 'FEATURE_FAMILY_WORKSPACE_LOCKED';
+      throw err;
+    }
+
     const activeMembersCount = 1 + await prisma.workspaceMember.count({
       where: { workspaceId: invite.workspaceId, status: 'ACCEPTED' }
     });

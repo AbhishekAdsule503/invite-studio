@@ -3,7 +3,7 @@ import rsvpService from '../../services/rsvp.service.js';
 
 export async function createInvitations(req, res, next) {
   try {
-    const result = await invitationService.generateInvitations(req.user.id, req.body);
+    const result = await invitationService.generateInvitations(req.tenantId || req.user.id, req.body);
     return res.status(201).json(result);
   } catch (error) {
     next(error);
@@ -22,7 +22,7 @@ export async function listInvitations(req, res, next) {
 
     const origin = req.headers.origin || req.get('origin');
     const result = await invitationService.listInvitations(
-      req.user.id,
+      req.tenantId || req.user.id,
       {
         eventId,
         search,
@@ -45,7 +45,7 @@ export async function listInvitations(req, res, next) {
 export async function getInvitation(req, res, next) {
   try {
     const origin = req.headers.origin || req.get('origin');
-    const invitation = await invitationService.getInvitationById(req.user.id, req.params.id, origin);
+    const invitation = await invitationService.getInvitationById(req.tenantId || req.user.id, req.params.id, origin);
     return res.status(200).json({
       success: true,
       invitation
@@ -57,7 +57,7 @@ export async function getInvitation(req, res, next) {
 
 export async function updateInvitation(req, res, next) {
   try {
-    const updated = await invitationService.updateInvitation(req.user.id, req.params.id, req.body);
+    const updated = await invitationService.updateInvitation(req.tenantId || req.user.id, req.params.id, req.body);
     return res.status(200).json({
       success: true,
       invitation: updated,
@@ -70,7 +70,7 @@ export async function updateInvitation(req, res, next) {
 
 export async function markInvitationSent(req, res, next) {
   try {
-    const result = await invitationService.markInvitationSent(req.user.id, req.params.id);
+    const result = await invitationService.markInvitationSent(req.tenantId || req.user.id, req.params.id);
     return res.status(200).json(result);
   } catch (error) {
     next(error);
@@ -79,7 +79,7 @@ export async function markInvitationSent(req, res, next) {
 
 export async function deleteInvitation(req, res, next) {
   try {
-    const result = await invitationService.deleteInvitation(req.user.id, req.params.id);
+    const result = await invitationService.deleteInvitation(req.tenantId || req.user.id, req.params.id);
     return res.status(200).json(result);
   } catch (error) {
     next(error);

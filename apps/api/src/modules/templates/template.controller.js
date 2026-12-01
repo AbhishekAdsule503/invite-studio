@@ -4,7 +4,7 @@ import storageService from '../../services/storage.service.js';
 export async function listTemplates(req, res, next) {
   try {
     const { eventType } = req.query;
-    const templates = await templateService.listTemplates(req.user.id, { eventType });
+    const templates = await templateService.listTemplates(req.tenantId || req.user.id, { eventType });
     return res.status(200).json({
       success: true,
       templates
@@ -16,7 +16,7 @@ export async function listTemplates(req, res, next) {
 
 export async function getTemplate(req, res, next) {
   try {
-    const template = await templateService.getTemplateById(req.user.id, req.params.id);
+    const template = await templateService.getTemplateById(req.tenantId || req.user.id, req.params.id);
     return res.status(200).json({
       success: true,
       template
@@ -28,6 +28,7 @@ export async function getTemplate(req, res, next) {
 
 export async function uploadTemplateImage(req, res, next) {
   try {
+    const tenantId = req.tenantId || req.user.id;
     if (!req.file) {
       const err = new Error('Please select an image file to upload.');
       err.statusCode = 400;
@@ -36,7 +37,7 @@ export async function uploadTemplateImage(req, res, next) {
 
     const uploadResult = await storageService.uploadFile(req.file, {
       folder: 'templates',
-      userId: req.user.id
+      userId: tenantId
     });
 
     const imageUrl = uploadResult.url;
@@ -48,7 +49,7 @@ export async function uploadTemplateImage(req, res, next) {
         ...req.body,
         previewImageUrl: imageUrl
       };
-      createdTemplate = await templateService.createCustomTemplate(req.user.id, data);
+      createdTemplate = await templateService.createCustomTemplate(tenantId, data);
     }
 
     return res.status(200).json({
@@ -68,6 +69,7 @@ export async function uploadTemplateImage(req, res, next) {
 
 export async function createTemplate(req, res, next) {
   try {
+    const tenantId = req.tenantId || req.user.id;
     const data = {
       ...req.body
     };
@@ -76,12 +78,12 @@ export async function createTemplate(req, res, next) {
     if (req.file) {
       const uploadResult = await storageService.uploadFile(req.file, {
         folder: 'templates',
-        userId: req.user.id
+        userId: tenantId
       });
       data.previewImageUrl = uploadResult.url;
     }
 
-    const template = await templateService.createCustomTemplate(req.user.id, data);
+    const template = await templateService.createCustomTemplate(tenantId, data);
     return res.status(201).json({
       success: true,
       template,

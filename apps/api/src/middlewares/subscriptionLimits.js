@@ -1,7 +1,7 @@
 import subscriptionService from '../services/subscription.service.js';
 
 /**
- * Middleware: Blocks restricted actions if subscription is expired beyond grace period
+ * Middleware: Blocks restricted actions unless tenant holds an active paid subscription
  */
 export async function requireActiveSubscription(req, res, next) {
   try {
@@ -9,10 +9,14 @@ export async function requireActiveSubscription(req, res, next) {
       return res.status(401).json({ success: false, error: 'Authentication required.' });
     }
 
-    const current = await subscriptionService.getCurrentSubscription(req.user.id);
+    const effectiveUserId = req.tenantId || req.user.id;
+    const current = await subscriptionService.getCurrentSubscription(effectiveUserId);
+    const allowedStatuses = ['ACTIVE', 'CANCELLED'];
+
     if (
       !current.plan ||
       current.status === 'NONE' ||
+      !allowedStatuses.includes(current.status) ||
       current.isExpired ||
       current.isReadOnly ||
       current.effectiveStatus === 'EXPIRED' ||
@@ -45,7 +49,8 @@ export async function enforceEventLimit(req, res, next) {
       return res.status(401).json({ success: false, error: 'Authentication required.' });
     }
 
-    await subscriptionService.enforceLimit(req.user.id, 'CREATE_EVENT');
+    const effectiveUserId = req.tenantId || req.user.id;
+    await subscriptionService.enforceLimit(effectiveUserId, 'CREATE_EVENT');
     next();
   } catch (error) {
     next(error);
@@ -61,8 +66,9 @@ export async function enforcePermanentGuestLimit(req, res, next) {
       return res.status(401).json({ success: false, error: 'Authentication required.' });
     }
 
+    const effectiveUserId = req.tenantId || req.user.id;
     const count = req.body?.rows ? req.body.rows.length : 1;
-    await subscriptionService.enforceLimit(req.user.id, 'ADD_PERMANENT_GUEST', { count });
+    await subscriptionService.enforceLimit(effectiveUserId, 'ADD_PERMANENT_GUEST', { count });
     next();
   } catch (error) {
     next(error);
@@ -78,7 +84,8 @@ export async function enforceCustomTemplatePermission(req, res, next) {
       return res.status(401).json({ success: false, error: 'Authentication required.' });
     }
 
-    await subscriptionService.enforceLimit(req.user.id, 'CUSTOM_TEMPLATE');
+    const effectiveUserId = req.tenantId || req.user.id;
+    await subscriptionService.enforceLimit(effectiveUserId, 'CUSTOM_TEMPLATE');
     next();
   } catch (error) {
     next(error);

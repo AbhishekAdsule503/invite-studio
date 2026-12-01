@@ -142,6 +142,8 @@ export class GuestService {
    * Update an existing guest (tenant isolated)
    */
   async updateGuest(userId, guestId, data) {
+    await subscriptionService.enforceLimit(userId, 'REQUIRE_ACTIVE');
+
     // Verify ownership
     const existingGuest = await prisma.guest.findFirst({
       where: { id: guestId, userId }
@@ -201,6 +203,8 @@ export class GuestService {
    * Delete a permanent guest (tenant isolated)
    */
   async deleteGuest(userId, guestId) {
+    await subscriptionService.enforceLimit(userId, 'REQUIRE_ACTIVE');
+
     const existing = await prisma.guest.findFirst({
       where: { id: guestId, userId }
     });
@@ -223,6 +227,8 @@ export class GuestService {
    * Bulk delete multiple guests (tenant isolated)
    */
   async bulkDeleteGuests(userId, guestIds) {
+    await subscriptionService.enforceLimit(userId, 'REQUIRE_ACTIVE');
+
     if (!Array.isArray(guestIds) || guestIds.length === 0) {
       const err = new Error('No guest IDs provided for deletion.');
       err.statusCode = 400;
