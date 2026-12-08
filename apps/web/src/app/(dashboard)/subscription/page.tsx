@@ -264,7 +264,7 @@ export default function SubscriptionOverviewPage() {
 
             <div>
               <h2 className="font-display font-black text-3xl sm:text-4xl !text-white tracking-tight drop-shadow-xs">
-                {plan?.name || 'No Active Membership'}
+                {plan?.name ? `${plan.name}${hasPaidPlan ? (isMonthly ? ' Monthly' : ' Annual') : ''}` : 'No Active Membership'}
               </h2>
               <p className="text-sm text-[#F4E7EB] mt-1.5 max-w-xl leading-relaxed">
                 {plan?.description || 'Select one of our three paid plans to start hosting unforgettable celebrations.'}
@@ -278,6 +278,14 @@ export default function SubscriptionOverviewPage() {
                   Expires: <strong className="!text-white">{data.expiresAt ? new Date(data.expiresAt).toLocaleDateString() : 'Pending Activation'}</strong>
                 </span>
               </div>
+              {hasPaidPlan && (
+                <div className="flex items-center space-x-1.5 bg-black/25 px-3 py-1.5 rounded-xl border border-white/10">
+                  <Users className="w-3.5 h-3.5 text-[#D8B66E]" />
+                  <span>
+                    Guests per Event: <strong className="!text-white">Up to {usage.maxGuestsPerEvent || plan?.maxGuestsPerEvent || 500}</strong>
+                  </span>
+                </div>
+              )}
               <div className="flex items-center space-x-1.5 bg-black/25 px-3 py-1.5 rounded-xl border border-white/10">
                 <Clock className="w-3.5 h-3.5 text-[#D8B66E]" />
                 <span>
@@ -321,9 +329,14 @@ export default function SubscriptionOverviewPage() {
       {/* Quotas & Live Consumption Grid */}
       <div>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
-          <h3 className="font-display font-bold text-xl text-charcoal-900 tracking-tight">
-            Plan Quotas &amp; Active Usage
-          </h3>
+          <div>
+            <h3 className="font-display font-bold text-xl text-charcoal-900 tracking-tight">
+              Plan Quotas &amp; Active Usage
+            </h3>
+            <p className="text-xs text-charcoal-500 mt-0.5">
+              Guests per Event: <strong className="text-charcoal-800">Up to {usage.maxGuestsPerEvent || plan?.maxGuestsPerEvent || 500}</strong> across all paid plans (Monthly &amp; Annual)
+            </p>
+          </div>
           {data.billingPeriod && (
             <span className="text-xs text-charcoal-500 font-medium">
               Billing Period: <strong className="text-charcoal-700">{new Date(data.billingPeriod.start).toLocaleDateString()} – {new Date(data.billingPeriod.end).toLocaleDateString()}</strong>
@@ -396,7 +409,7 @@ export default function SubscriptionOverviewPage() {
                 </span>
               </div>
               <p className="text-xs text-charcoal-500 mt-1">
-                {(usage.campaigns?.used ?? usage.events.used)} / {(usage.campaigns?.limit ?? usage.events.limit)} used this billing cycle
+                {(usage.campaigns?.used ?? usage.events.used)} / {(usage.campaigns?.limit ?? usage.events.limit)} this month
               </p>
             </div>
 

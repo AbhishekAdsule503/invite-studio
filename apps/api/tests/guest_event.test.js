@@ -188,7 +188,7 @@ test('Guest & Event Management Integration Test Suite', async (t) => {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${tokenA}`
       },
-      body: JSON.stringify({ rows: validRows })
+      body: JSON.stringify({ rows: validRows, hostDeclarationAccepted: true })
     });
 
     assert.strictEqual(confirmRes.status, 200);

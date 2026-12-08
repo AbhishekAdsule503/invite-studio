@@ -6,6 +6,7 @@ import { AuthService } from '../src/services/auth.service.js';
 import workspaceService from '../src/services/workspace.service.js';
 import guestService from '../src/services/guest.service.js';
 import eventService from '../src/services/event.service.js';
+import * as consentService from '../src/services/consent.service.js';
 
 test('A Social Toolkit - 3 Paid Subscription Plans & Entitlements Test Suite', async (t) => {
   let userPersonal;
@@ -193,7 +194,12 @@ test('A Social Toolkit - 3 Paid Subscription Plans & Entitlements Test Suite', a
 
     try {
       const authRes = await authService.verifyEmailOtpAndLogin(newEmail, otp, {
-        name: 'Fresh Registered Host'
+        name: 'Fresh Registered Host',
+        consents: {
+          privacyPolicyAccepted: true,
+          termsAccepted: true,
+          contactConsentGranted: true
+        }
       });
 
       assert.strictEqual(authRes.success, true);
@@ -395,6 +401,19 @@ test('A Social Toolkit - 3 Paid Subscription Plans & Entitlements Test Suite', a
   });
 
   await t.test('7. Tenant isolation: Workspace data isolated between hosts', async () => {
+    await consentService.recordConsentDecision({
+      userId: userPersonal.id,
+      consentType: 'CONTACT_DATA_PROCESSING',
+      status: 'GRANTED',
+      source: 'TEST_FIXTURE'
+    });
+    await consentService.recordConsentDecision({
+      userId: userFamily.id,
+      consentType: 'CONTACT_DATA_PROCESSING',
+      status: 'GRANTED',
+      source: 'TEST_FIXTURE'
+    });
+
     // Create guest under Personal
     const g1 = await guestService.createGuest(userPersonal.id, {
       fullName: 'Personal Guest 1',

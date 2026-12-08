@@ -83,7 +83,17 @@ function VerifyOtpContent() {
 
     setLoading(true);
     try {
-      let regData: { name?: string; email?: string } | null = null;
+      let regData: {
+        name?: string;
+        email?: string;
+        isRegistration?: boolean;
+        consents?: {
+          privacyPolicyAccepted: boolean;
+          termsAccepted: boolean;
+          contactConsentGranted: boolean;
+          promotionalConsentGranted: boolean;
+        };
+      } | null = null;
       if (typeof window !== 'undefined') {
         const stored = sessionStorage.getItem('pending_registration');
         if (stored) {
@@ -96,7 +106,8 @@ function VerifyOtpContent() {
       }
 
       const response = await authService.verifyEmailOtp(email, otp, {
-        name: regData?.name
+        name: regData?.name,
+        consents: regData?.consents
       });
 
       if (typeof window !== 'undefined') {
@@ -135,7 +146,16 @@ function VerifyOtpContent() {
     setResendSuccess('');
     setResending(true);
     try {
-      let regData: { name?: string } | null = null;
+      let regData: {
+        name?: string;
+        isRegistration?: boolean;
+        consents?: {
+          privacyPolicyAccepted: boolean;
+          termsAccepted: boolean;
+          contactConsentGranted: boolean;
+          promotionalConsentGranted: boolean;
+        };
+      } | null = null;
       if (typeof window !== 'undefined') {
         const stored = sessionStorage.getItem('pending_registration');
         if (stored) {
@@ -148,7 +168,9 @@ function VerifyOtpContent() {
       }
 
       const res = await authService.sendEmailOtp(email, {
-        name: regData?.name
+        name: regData?.name,
+        isRegistration: regData?.isRegistration,
+        consents: regData?.consents
       });
       const newCooldown = res.resendCooldownSeconds || 60;
       setCountdown(newCooldown);

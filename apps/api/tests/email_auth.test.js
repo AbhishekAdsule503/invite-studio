@@ -115,7 +115,13 @@ test('Email OTP Exclusive Authentication & DLT Migration Test Suite', async (t) 
       body: JSON.stringify({
         email: regEmail,
         name: 'Siddharth Rao',
-        isRegistration: true
+        isRegistration: true,
+        consents: {
+          privacyPolicyAccepted: true,
+          termsAccepted: true,
+          contactConsentGranted: true,
+          promotionalConsentGranted: false
+        }
       })
     });
 
@@ -145,7 +151,13 @@ test('Email OTP Exclusive Authentication & DLT Migration Test Suite', async (t) 
       body: JSON.stringify({
         email: regEmail,
         otp: latestSentOtp,
-        name: 'Siddharth Rao'
+        name: 'Siddharth Rao',
+        consents: {
+          privacyPolicyAccepted: true,
+          termsAccepted: true,
+          contactConsentGranted: true,
+          promotionalConsentGranted: false
+        }
       })
     });
 
@@ -405,13 +417,31 @@ test('Email OTP Exclusive Authentication & DLT Migration Test Suite', async (t) 
     await fetch(`${baseUrl}/send-email-otp`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: tenantBEmail, name: 'Tenant B User', isRegistration: true })
+      body: JSON.stringify({
+        email: tenantBEmail,
+        name: 'Tenant B User',
+        isRegistration: true,
+        consents: {
+          privacyPolicyAccepted: true,
+          termsAccepted: true,
+          contactConsentGranted: false
+        }
+      })
     });
 
     const verifyB = await fetch(`${baseUrl}/verify-email-otp`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: tenantBEmail, otp: latestSentOtp })
+      body: JSON.stringify({
+        email: tenantBEmail,
+        otp: latestSentOtp,
+        name: 'Tenant B User',
+        consents: {
+          privacyPolicyAccepted: true,
+          termsAccepted: true,
+          contactConsentGranted: false
+        }
+      })
     });
     const bodyB = await verifyB.json();
     const tokenB = bodyB.accessToken;

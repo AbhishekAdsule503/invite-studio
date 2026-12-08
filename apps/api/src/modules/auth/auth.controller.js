@@ -10,8 +10,13 @@ export async function sendOtp(req, res) {
 
 export async function sendEmailOtp(req, res, next) {
   try {
-    const { email, name, isRegistration, linkMobile } = req.body;
-    const result = await authService.requestEmailOtp(email, { name, isRegistration, linkMobile });
+    const { email, name, isRegistration, linkMobile, consents } = req.body;
+    const result = await authService.requestEmailOtp(email, {
+      name,
+      isRegistration,
+      linkMobile,
+      consents
+    });
     return res.status(200).json({
       success: true,
       ...result
@@ -31,12 +36,13 @@ export async function verifyOtp(req, res) {
 
 export async function verifyEmailOtp(req, res, next) {
   try {
-    const { email, otp, name, linkMobile } = req.body;
+    const { email, otp, name, linkMobile, consents } = req.body;
     const clientInfo = {
       ip: req.ip || req.headers['x-forwarded-for'],
       userAgent: req.headers['user-agent'],
       name,
-      linkMobile
+      linkMobile,
+      consents
     };
 
     const result = await authService.verifyEmailOtpAndLogin(email, otp, clientInfo);

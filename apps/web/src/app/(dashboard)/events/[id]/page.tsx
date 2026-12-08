@@ -29,11 +29,16 @@ import { Badge } from '@/components/ui/Badge';
 import { eventService, EventItem, EventGuest } from '@/services/event.service';
 import { rsvpService, EventRsvpSummary } from '@/services/rsvp.service';
 import { AddEventGuestsModal } from '@/components/events/AddEventGuestsModal';
+import { ContactConsentGate } from '@/components/consent/ContactConsentGate';
+import { useAuth } from '@/features/auth/AuthContext';
 
 export default function EventDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const resolvedParams = use(params);
   const eventId = resolvedParams.id;
   const router = useRouter();
+  const { user, loading: authLoading } = useAuth();
+  const hasContactConsent = user?.consents?.hasContactConsent === true;
+  const [guestConsentRequired, setGuestConsentRequired] = useState(false);
 
   const [event, setEvent] = useState<EventItem | null>(null);
   const [guests, setGuests] = useState<EventGuest[]>([]);
@@ -48,29 +53,46 @@ export default function EventDetailPage({ params }: { params: Promise<{ id: stri
   const fetchEventData = useCallback(async () => {
     setLoading(true);
     setError('');
+    setGuestConsentRequired(false);
     try {
-      const [ev, guestRes, rsvpRes] = await Promise.all([
+      const [ev, rsvpRes] = await Promise.all([
         eventService.getEvent(eventId),
-        eventService.listEventGuests(eventId, { search: searchTerm, limit: 150 }),
         rsvpService.getEventRsvpSummary(eventId).catch(() => null)
       ]);
       setEvent(ev);
-      setGuests(guestRes.guests);
       setRsvpSummary(rsvpRes);
+
+      if (hasContactConsent) {
+        try {
+          const guestRes = await eventService.listEventGuests(eventId, { search: searchTerm, limit: 500 });
+          setGuests(guestRes.guests);
+        } catch (guestErr: unknown) {
+          const code = (guestErr as { response?: { data?: { code?: string } } })?.response?.data?.code;
+          if (code === 'CONTACT_CONSENT_REQUIRED') {
+            setGuestConsentRequired(true);
+            setGuests([]);
+          } else {
+            throw guestErr;
+          }
+        }
+      } else {
+        setGuests([]);
+      }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Failed to load event details.';
       setError(msg);
     } finally {
       setLoading(false);
     }
-  }, [eventId, searchTerm]);
+  }, [eventId, searchTerm, hasContactConsent]);
 
   useEffect(() => {
+    if (authLoading) return;
     const delayDebounce = setTimeout(() => {
       fetchEventData();
     }, 200);
     return () => clearTimeout(delayDebounce);
-  }, [fetchEventData]);
+  }, [authLoading, fetchEventData]);
 
   const handleRemoveGuest = async (eventGuest: EventGuest) => {
     if (
@@ -126,11 +148,11 @@ export default function EventDetailPage({ params }: { params: Promise<{ id: stri
 
   const deadlineFormatted = event.effectiveDeadline
     ? new Date(event.effectiveDeadline).toLocaleDateString(undefined, {
-        weekday: 'short',
-        year: 'numeric',
-        month: 'short',
-        day: 'numeric'
-      })
+      weekday: 'short',
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric'
+    })
     : null;
 
   // Aggregate RSVP numbers
@@ -367,7 +389,19 @@ export default function EventDetailPage({ params }: { params: Promise<{ id: stri
           </div>
         </div>
 
-        {guests.length === 0 ? (
+        {!hasContactConsent || guestConsentRequired ? (
+          <div className="p-6">
+            <ContactConsentGate
+              compact
+              source="EVENT_GUESTS_PAGE"
+              reason={user?.consents?.contactConsentReason || 'MISSING'}
+              onConsentGranted={() => {
+                setGuestConsentRequired(false);
+                fetchEventData();
+              }}
+            />
+          </div>
+        ) : guests.length === 0 ? (
           <div className="p-12 text-center space-y-3">
             <div className="w-12 h-12 rounded-2xl bg-brand-50 text-brand-600 flex items-center justify-center mx-auto">
               <Users className="w-6 h-6" />

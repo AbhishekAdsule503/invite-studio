@@ -49,15 +49,26 @@ export default function AdminPlansPage() {
   // Form state
   const [name, setName] = useState('');
   const [code, setCode] = useState('');
-  const [priceRupees, setPriceRupees] = useState('0');
-  const [priceMonthlyRupees, setPriceMonthlyRupees] = useState('0');
-  const [hasMonthlyBilling, setHasMonthlyBilling] = useState(false);
+  const [priceRupees, setPriceRupees] = useState('999');
+  const [priceMonthlyRupees, setPriceMonthlyRupees] = useState('99');
+  const [hasMonthlyBilling, setHasMonthlyBilling] = useState(true);
   const [hasYearlyBilling, setHasYearlyBilling] = useState(true);
-  const [maxEvents, setMaxEvents] = useState('10');
-  const [maxGuestsPerEvent, setMaxGuestsPerEvent] = useState('150');
-  const [maxPermanentGuests, setMaxPermanentGuests] = useState('300');
-  const [canUploadCustomTemplates, setCanUploadCustomTemplates] = useState(false);
-  const [canCustomInviteUpload, setCanCustomInviteUpload] = useState(false);
+  const [maxEvents, setMaxEvents] = useState('2');
+  const [maxCampaignsPerMonthYearly, setMaxCampaignsPerMonthYearly] = useState('4');
+  const [maxGuestsPerEvent, setMaxGuestsPerEvent] = useState('500');
+  const [maxPermanentGuests, setMaxPermanentGuests] = useState('200');
+  const [maxContactsYearly, setMaxContactsYearly] = useState('750');
+  const [maxAutomatedWhatsApp, setMaxAutomatedWhatsApp] = useState('0');
+  const [maxWorkspaceMembers, setMaxWorkspaceMembers] = useState('1');
+  const [canExportContacts, setCanExportContacts] = useState(true);
+  const [canImportContacts, setCanImportContacts] = useState(false);
+  const [hasReminders, setHasReminders] = useState(false);
+  const [canCustomBranding, setCanCustomBranding] = useState(false);
+  const [hasPrioritySupport, setHasPrioritySupport] = useState(false);
+  const [razorpayMonthlyPlanId, setRazorpayMonthlyPlanId] = useState('');
+  const [razorpayYearlyPlanId, setRazorpayYearlyPlanId] = useState('');
+  const [canUploadCustomTemplates, setCanUploadCustomTemplates] = useState(true);
+  const [canCustomInviteUpload, setCanCustomInviteUpload] = useState(true);
   const [isPopular, setIsPopular] = useState(false);
   const [tier, setTier] = useState('1');
   const [displayOrder, setDisplayOrder] = useState('1');
@@ -92,19 +103,30 @@ export default function AdminPlansPage() {
     setName('');
     setCode('');
     setPriceRupees('999');
-    setPriceMonthlyRupees('149');
+    setPriceMonthlyRupees('99');
     setHasMonthlyBilling(true);
     setHasYearlyBilling(true);
-    setMaxEvents('15');
-    setMaxGuestsPerEvent('250');
-    setMaxPermanentGuests('500');
-    setCanUploadCustomTemplates(false);
-    setCanCustomInviteUpload(false);
+    setMaxEvents('2');
+    setMaxCampaignsPerMonthYearly('4');
+    setMaxGuestsPerEvent('500');
+    setMaxPermanentGuests('200');
+    setMaxContactsYearly('750');
+    setMaxAutomatedWhatsApp('0');
+    setMaxWorkspaceMembers('1');
+    setCanExportContacts(true);
+    setCanImportContacts(false);
+    setHasReminders(false);
+    setCanCustomBranding(false);
+    setHasPrioritySupport(false);
+    setRazorpayMonthlyPlanId('');
+    setRazorpayYearlyPlanId('');
+    setCanUploadCustomTemplates(true);
+    setCanCustomInviteUpload(true);
     setIsPopular(false);
     setTier('1');
     setDisplayOrder('1');
     setDescription('');
-    setFeaturesText('Up to 15 Events / year\nUp to 250 Guests per Event\nStandard Support');
+    setFeaturesText('Up to 500 Guests per Event\nManual WhatsApp Sharing');
     setModalOpen(true);
   };
 
@@ -116,9 +138,20 @@ export default function AdminPlansPage() {
     setPriceMonthlyRupees(((p.priceMonthly || 0) / 100).toString());
     setHasMonthlyBilling(p.hasMonthlyBilling ?? false);
     setHasYearlyBilling(p.hasYearlyBilling ?? true);
-    setMaxEvents(p.maxEvents.toString());
+    setMaxEvents((p.maxCampaignsPerMonth ?? p.maxEvents).toString());
+    setMaxCampaignsPerMonthYearly((p.maxCampaignsPerMonthYearly ?? p.maxCampaignsPerMonth ?? p.maxEvents).toString());
     setMaxGuestsPerEvent(p.maxGuestsPerEvent.toString());
-    setMaxPermanentGuests((p.maxPermanentGuests || 100).toString());
+    setMaxPermanentGuests((p.maxContacts ?? p.maxPermanentGuests ?? 200).toString());
+    setMaxContactsYearly((p.maxContactsYearly ?? p.maxContacts ?? p.maxPermanentGuests ?? 750).toString());
+    setMaxAutomatedWhatsApp((p.maxAutomatedWhatsApp ?? 0).toString());
+    setMaxWorkspaceMembers((p.maxWorkspaceMembers ?? 1).toString());
+    setCanExportContacts(Boolean(p.canExportContacts));
+    setCanImportContacts(Boolean(p.canImportContacts));
+    setHasReminders(Boolean(p.hasReminders));
+    setCanCustomBranding(Boolean(p.canCustomBranding));
+    setHasPrioritySupport(Boolean(p.hasPrioritySupport));
+    setRazorpayMonthlyPlanId(p.razorpayMonthlyPlanId || '');
+    setRazorpayYearlyPlanId(p.razorpayYearlyPlanId || '');
     setCanUploadCustomTemplates(p.canUploadCustomTemplates);
     setCanCustomInviteUpload(p.canCustomInviteUpload || false);
     setIsPopular(p.isPopular);
@@ -140,6 +173,9 @@ export default function AdminPlansPage() {
         .map((f) => f.trim())
         .filter(Boolean);
 
+      const monthlyCampaigns = parseInt(maxEvents, 10);
+      const monthlyContacts = parseInt(maxPermanentGuests, 10);
+
       const payload = {
         name: name.trim(),
         code: code.toUpperCase().trim(),
@@ -148,9 +184,22 @@ export default function AdminPlansPage() {
         hasMonthlyBilling,
         hasYearlyBilling,
         currency: 'INR',
-        maxEvents: parseInt(maxEvents, 10),
+        maxEvents: monthlyCampaigns,
+        maxCampaignsPerMonth: monthlyCampaigns,
+        maxCampaignsPerMonthYearly: parseInt(maxCampaignsPerMonthYearly || String(monthlyCampaigns), 10),
         maxGuestsPerEvent: parseInt(maxGuestsPerEvent, 10),
-        maxPermanentGuests: parseInt(maxPermanentGuests, 10),
+        maxPermanentGuests: monthlyContacts,
+        maxContacts: monthlyContacts,
+        maxContactsYearly: parseInt(maxContactsYearly || String(monthlyContacts), 10),
+        maxAutomatedWhatsApp: parseInt(maxAutomatedWhatsApp || '0', 10),
+        maxWorkspaceMembers: parseInt(maxWorkspaceMembers || '1', 10),
+        canExportContacts,
+        canImportContacts,
+        hasReminders,
+        canCustomBranding,
+        hasPrioritySupport,
+        razorpayMonthlyPlanId: razorpayMonthlyPlanId.trim() || null,
+        razorpayYearlyPlanId: razorpayYearlyPlanId.trim() || null,
         canUploadCustomTemplates,
         canCustomInviteUpload,
         tier: parseInt(tier, 10),
@@ -257,7 +306,7 @@ export default function AdminPlansPage() {
             Subscription Plans &amp; Feature Limits
           </h1>
           <p className="mt-1 text-xs text-charcoal-400">
-            Manage your default platform tiers (Basic, Standard, Premium) or introduce dynamic custom plans with monthly &amp; yearly pricing.
+            Manage the three paid membership tiers (Personal, Family, Family Plus) with separate Monthly &amp; Annual pricing, quotas, and Razorpay Plan IDs.
           </p>
         </div>
 
@@ -427,16 +476,26 @@ export default function AdminPlansPage() {
                   {/* Limits summary */}
                   <div className="mt-4 p-3 rounded-2xl bg-charcoal-800/30 border border-charcoal-800/60 space-y-1.5 text-xs text-charcoal-300">
                     <div className="flex justify-between">
-                      <span className="text-charcoal-400">Max Events:</span>
-                      <strong className="text-white">{p.maxEvents} events</strong>
+                      <span className="text-charcoal-400">Campaigns / Mo:</span>
+                      <strong className="text-white">{p.maxCampaignsPerMonth ?? p.maxEvents} mo / {p.maxCampaignsPerMonthYearly ?? p.maxCampaignsPerMonth ?? p.maxEvents} yr</strong>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-charcoal-400">Guests / Event:</span>
                       <strong className="text-white">{p.maxGuestsPerEvent} guests</strong>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-charcoal-400">Saved Book:</span>
-                      <strong className="text-white">{p.maxPermanentGuests} contacts</strong>
+                      <span className="text-charcoal-400">Saved Contacts:</span>
+                      <strong className="text-white">{p.maxContacts ?? p.maxPermanentGuests} mo / {p.maxContactsYearly ?? p.maxContacts ?? p.maxPermanentGuests} yr</strong>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-charcoal-400">Automated WA / Mo:</span>
+                      <strong className="text-white">{p.maxAutomatedWhatsApp ?? 0} msgs</strong>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-charcoal-400">Razorpay Plan IDs:</span>
+                      <strong className="text-[10px] font-mono text-charcoal-300">
+                        {p.razorpayMonthlyPlanId ? 'M:✓' : 'M:—'} / {p.razorpayYearlyPlanId ? 'Y:✓' : 'Y:—'}
+                      </strong>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-charcoal-400">Subscribers:</span>
@@ -621,17 +680,28 @@ export default function AdminPlansPage() {
               {/* Limits */}
               <div className="p-3.5 rounded-2xl bg-charcoal-800/40 border border-charcoal-800 space-y-3">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-charcoal-400 block">
-                  Server-Enforced Quota Limits
+                  Server-Enforced Quota Limits (Monthly vs Annual)
                 </span>
-                <div className="grid grid-cols-3 gap-3">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                   <div>
-                    <label className="block text-charcoal-400 text-[10px] mb-1">Max Events</label>
+                    <label className="block text-charcoal-400 text-[10px] mb-1">Campaigns/Mo (Monthly)</label>
                     <input
                       type="number"
                       min="1"
                       required
                       value={maxEvents}
                       onChange={(e) => setMaxEvents(e.target.value)}
+                      className="w-full rounded-xl bg-charcoal-800 border border-charcoal-700 px-2.5 py-1.5 text-white font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-charcoal-400 text-[10px] mb-1">Campaigns/Mo (Annual)</label>
+                    <input
+                      type="number"
+                      min="1"
+                      required
+                      value={maxCampaignsPerMonthYearly}
+                      onChange={(e) => setMaxCampaignsPerMonthYearly(e.target.value)}
                       className="w-full rounded-xl bg-charcoal-800 border border-charcoal-700 px-2.5 py-1.5 text-white font-mono"
                     />
                   </div>
@@ -647,7 +717,7 @@ export default function AdminPlansPage() {
                     />
                   </div>
                   <div>
-                    <label className="block text-charcoal-400 text-[10px] mb-1">Max Saved Book</label>
+                    <label className="block text-charcoal-400 text-[10px] mb-1">Contacts (Monthly)</label>
                     <input
                       type="number"
                       min="1"
@@ -657,11 +727,117 @@ export default function AdminPlansPage() {
                       className="w-full rounded-xl bg-charcoal-800 border border-charcoal-700 px-2.5 py-1.5 text-white font-mono"
                     />
                   </div>
+                  <div>
+                    <label className="block text-charcoal-400 text-[10px] mb-1">Contacts (Annual)</label>
+                    <input
+                      type="number"
+                      min="1"
+                      required
+                      value={maxContactsYearly}
+                      onChange={(e) => setMaxContactsYearly(e.target.value)}
+                      className="w-full rounded-xl bg-charcoal-800 border border-charcoal-700 px-2.5 py-1.5 text-white font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-charcoal-400 text-[10px] mb-1">Auto WhatsApp / Mo</label>
+                    <input
+                      type="number"
+                      min="0"
+                      required
+                      value={maxAutomatedWhatsApp}
+                      onChange={(e) => setMaxAutomatedWhatsApp(e.target.value)}
+                      className="w-full rounded-xl bg-charcoal-800 border border-charcoal-700 px-2.5 py-1.5 text-white font-mono"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+                  <div>
+                    <label className="block text-charcoal-400 text-[10px] mb-1">Max Workspace Members</label>
+                    <input
+                      type="number"
+                      min="1"
+                      required
+                      value={maxWorkspaceMembers}
+                      onChange={(e) => setMaxWorkspaceMembers(e.target.value)}
+                      className="w-full rounded-xl bg-charcoal-800 border border-charcoal-700 px-2.5 py-1.5 text-white font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-charcoal-400 text-[10px] mb-1">Razorpay Monthly Plan ID</label>
+                    <input
+                      type="text"
+                      value={razorpayMonthlyPlanId}
+                      onChange={(e) => setRazorpayMonthlyPlanId(e.target.value)}
+                      placeholder="plan_..."
+                      className="w-full rounded-xl bg-charcoal-800 border border-charcoal-700 px-2.5 py-1.5 text-white font-mono text-[11px]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-charcoal-400 text-[10px] mb-1">Razorpay Annual Plan ID</label>
+                    <input
+                      type="text"
+                      value={razorpayYearlyPlanId}
+                      onChange={(e) => setRazorpayYearlyPlanId(e.target.value)}
+                      placeholder="plan_..."
+                      className="w-full rounded-xl bg-charcoal-800 border border-charcoal-700 px-2.5 py-1.5 text-white font-mono text-[11px]"
+                    />
+                  </div>
                 </div>
               </div>
 
               {/* Toggles */}
-              <div className="grid grid-cols-2 gap-3 pt-1">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 pt-1">
+                <label className="flex items-center space-x-2 text-charcoal-300 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={canExportContacts}
+                    onChange={(e) => setCanExportContacts(e.target.checked)}
+                    className="rounded bg-charcoal-800 border-charcoal-700 text-brand-600 focus:ring-brand-500"
+                  />
+                  <span>Contact Export</span>
+                </label>
+
+                <label className="flex items-center space-x-2 text-charcoal-300 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={canImportContacts}
+                    onChange={(e) => setCanImportContacts(e.target.checked)}
+                    className="rounded bg-charcoal-800 border-charcoal-700 text-brand-600 focus:ring-brand-500"
+                  />
+                  <span>Excel Import</span>
+                </label>
+
+                <label className="flex items-center space-x-2 text-charcoal-300 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={hasReminders}
+                    onChange={(e) => setHasReminders(e.target.checked)}
+                    className="rounded bg-charcoal-800 border-charcoal-700 text-brand-600 focus:ring-brand-500"
+                  />
+                  <span>Reminders</span>
+                </label>
+
+                <label className="flex items-center space-x-2 text-charcoal-300 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={canCustomBranding}
+                    onChange={(e) => setCanCustomBranding(e.target.checked)}
+                    className="rounded bg-charcoal-800 border-charcoal-700 text-brand-600 focus:ring-brand-500"
+                  />
+                  <span>Custom Branding</span>
+                </label>
+
+                <label className="flex items-center space-x-2 text-charcoal-300 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={hasPrioritySupport}
+                    onChange={(e) => setHasPrioritySupport(e.target.checked)}
+                    className="rounded bg-charcoal-800 border-charcoal-700 text-brand-600 focus:ring-brand-500"
+                  />
+                  <span>Priority Support</span>
+                </label>
+
                 <label className="flex items-center space-x-2 text-charcoal-300 cursor-pointer">
                   <input
                     type="checkbox"
@@ -669,7 +845,7 @@ export default function AdminPlansPage() {
                     onChange={(e) => setCanUploadCustomTemplates(e.target.checked)}
                     className="rounded bg-charcoal-800 border-charcoal-700 text-brand-600 focus:ring-brand-500"
                   />
-                  <span>Allow Custom Templates</span>
+                  <span>Custom Templates</span>
                 </label>
 
                 <label className="flex items-center space-x-2 text-charcoal-300 cursor-pointer">
@@ -679,7 +855,7 @@ export default function AdminPlansPage() {
                     onChange={(e) => setIsPopular(e.target.checked)}
                     className="rounded bg-charcoal-800 border-charcoal-700 text-brand-600 focus:ring-brand-500"
                   />
-                  <span>Badge as Most Popular</span>
+                  <span>Most Popular</span>
                 </label>
               </div>
 

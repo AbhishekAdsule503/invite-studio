@@ -64,6 +64,13 @@ export const config = {
     keyId: process.env.RAZORPAY_KEY_ID || '',
     keySecret: process.env.RAZORPAY_KEY_SECRET || '',
     webhookSecret: process.env.RAZORPAY_WEBHOOK_SECRET || ''
+  },
+  legal: {
+    privacyPolicyVersion: process.env.PRIVACY_POLICY_VERSION || '2026-12-v1',
+    termsVersion: process.env.TERMS_VERSION || '2026-12-v1',
+    contactConsentVersion: process.env.CONTACT_CONSENT_VERSION || '2026-12-v1',
+    promotionalConsentVersion: process.env.PROMOTIONAL_CONSENT_VERSION || '2026-12-v1',
+    hostDeclarationVersion: process.env.HOST_DECLARATION_VERSION || '2026-12-v1'
   }
 };
 

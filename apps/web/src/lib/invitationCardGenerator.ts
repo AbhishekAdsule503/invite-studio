@@ -40,6 +40,17 @@ function getEventEyebrow(eventType?: string | null, eventName?: string): string 
   return 'CORDIALLY INVITED';
 }
 
+function loadBrandLogo(src: string): Promise<HTMLImageElement | null> {
+  return new Promise((resolve) => {
+    if (typeof window === 'undefined') return resolve(null);
+    const img = new window.Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+}
+
 function drawDiamond(ctx: CanvasRenderingContext2D, cx: number, cy: number, size: number) {
   ctx.save();
   ctx.translate(cx, cy);
@@ -127,23 +138,37 @@ export async function renderInvitationCardCanvas(
   drawDiamond(ctx, cornerInset, height - cornerInset, 8);
   drawDiamond(ctx, width - cornerInset, height - cornerInset, 8);
 
-  // 4. Header Seal & Monogram
-  const sealY = 92;
+  // 4. Header Seal & Official AST Logo
+  const sealY = 90;
+  const sealRadius = 29;
+  const brandLogo = await loadBrandLogo('/brand/logo.png');
+
   ctx.save();
   ctx.beginPath();
-  ctx.arc(width / 2, sealY, 26, 0, Math.PI * 2);
-  ctx.fillStyle = '#401526';
+  ctx.arc(width / 2, sealY, sealRadius, 0, Math.PI * 2);
+  ctx.fillStyle = '#380C19';
   ctx.fill();
   ctx.lineWidth = 2;
   ctx.strokeStyle = '#D8B66E';
   ctx.stroke();
 
-  // "I" monogram inside seal
-  ctx.fillStyle = '#D8B66E';
-  ctx.font = 'italic 26px "Playfair Display", Georgia, "Times New Roman", serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText('A', width / 2, sealY + 1);
+  if (brandLogo) {
+    const logoWidth = 38;
+    const logoHeight = Math.round((brandLogo.naturalHeight / (brandLogo.naturalWidth || 1)) * logoWidth) || 26;
+    ctx.drawImage(
+      brandLogo,
+      width / 2 - logoWidth / 2,
+      sealY - logoHeight / 2,
+      logoWidth,
+      logoHeight
+    );
+  } else {
+    ctx.fillStyle = '#D8B66E';
+    ctx.font = 'italic 18px "Playfair Display", Georgia, "Times New Roman", serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('AST', width / 2, sealY + 1);
+  }
   ctx.restore();
 
   // Branding text

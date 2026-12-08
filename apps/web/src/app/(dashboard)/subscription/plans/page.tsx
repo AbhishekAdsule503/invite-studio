@@ -254,7 +254,7 @@ export default function SubscriptionPlansPage() {
             Choose Your Platform Plan
           </h1>
           <p className="mt-1 text-sm text-charcoal-500 max-w-2xl">
-            Select the tier that best fits your hosting scale. All memberships include WhatsApp distribution, RSVP manager, and aggregate private analytics.
+            Select the tier and billing interval that fits your hosting scale. Every paid plan supports up to <strong>500 guests per event</strong> with manual WhatsApp sharing, RSVP manager, and aggregate private analytics.
           </p>
         </div>
 
@@ -269,9 +269,9 @@ export default function SubscriptionPlansPage() {
                 : 'text-charcoal-500 hover:text-charcoal-900'
             }`}
           >
-            <span>Yearly Billing</span>
+            <span>Annual Billing</span>
             <span className="ml-1.5 text-[10px] text-emerald-600 font-bold uppercase tracking-wider">
-              Save ~30%
+              Save ~16%
             </span>
           </button>
 
@@ -313,12 +313,21 @@ export default function SubscriptionPlansPage() {
             (currentSub?.status === 'ACTIVE' || currentSub?.status === 'CANCELLED');
           const isHigherTier = currentSub?.plan ? p.tier > currentSub.plan.tier : true;
 
-          // Check price for selected billing cycle
+          // Check price & interval-resolved limits for selected billing cycle
           const isMonthlySelected = billingCycle === 'MONTHLY';
           const monthlySupported = p.hasMonthlyBilling && (p.priceMonthly ?? 0) > 0;
           const displayPricePaise =
             isMonthlySelected && monthlySupported ? p.priceMonthly || 0 : p.priceYearly;
           const cycleLabel = isMonthlySelected && monthlySupported ? '/month' : '/year';
+          const displayContacts =
+            isMonthlySelected && monthlySupported
+              ? (p.maxContacts || p.maxPermanentGuests)
+              : (p.maxContactsYearly || p.maxContacts || p.maxPermanentGuests);
+          const displayCampaigns =
+            isMonthlySelected && monthlySupported
+              ? (p.maxCampaignsPerMonth || p.maxEvents)
+              : (p.maxCampaignsPerMonthYearly || p.maxCampaignsPerMonth || p.maxEvents);
+          const displayGuestsPerEvent = 500;
 
           return (
             <Card
@@ -370,15 +379,15 @@ export default function SubscriptionPlansPage() {
                 <div className="mt-5 p-3 rounded-2xl bg-surface-warm/70 space-y-1.5 text-xs text-charcoal-700">
                   <div className="flex justify-between">
                     <span className="text-charcoal-500">Saved Contacts:</span>
-                    <strong className="text-charcoal-900">{p.maxContacts || p.maxPermanentGuests} contacts</strong>
+                    <strong className="text-charcoal-900">{displayContacts.toLocaleString('en-IN')} contacts</strong>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-charcoal-500">Campaigns / Month:</span>
-                    <strong className="text-charcoal-900">{p.maxCampaignsPerMonth || p.maxEvents} campaigns / mo</strong>
+                    <strong className="text-charcoal-900">{displayCampaigns} campaigns / mo</strong>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-charcoal-500">Guests / Event:</span>
-                    <strong className="text-charcoal-900">{p.maxGuestsPerEvent} guests</strong>
+                    <strong className="text-charcoal-900">{displayGuestsPerEvent} guests</strong>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-charcoal-500">Automated WhatsApp:</span>
@@ -486,16 +495,25 @@ export default function SubscriptionPlansPage() {
                   </div>
                   <div className="border-t border-surface-border/60 pt-2 space-y-1 text-charcoal-600">
                     <div className="flex justify-between">
-                      <span>Events Limit:</span>
-                      <strong>{selectedPlan.maxEvents} events</strong>
+                      <span>Campaigns / Month:</span>
+                      <strong>
+                        {orderData?.billingCycle === 'MONTHLY'
+                          ? (selectedPlan.maxCampaignsPerMonth || selectedPlan.maxEvents)
+                          : (selectedPlan.maxCampaignsPerMonthYearly || selectedPlan.maxCampaignsPerMonth || selectedPlan.maxEvents)} / mo
+                      </strong>
                     </div>
                     <div className="flex justify-between">
                       <span>Guests / Event:</span>
-                      <strong>{selectedPlan.maxGuestsPerEvent} guests</strong>
+                      <strong>500 guests</strong>
                     </div>
                     <div className="flex justify-between">
-                      <span>Saved Address Book:</span>
-                      <strong>{selectedPlan.maxPermanentGuests} contacts</strong>
+                      <span>Saved Contacts:</span>
+                      <strong>
+                        {(orderData?.billingCycle === 'MONTHLY'
+                          ? (selectedPlan.maxContacts || selectedPlan.maxPermanentGuests)
+                          : (selectedPlan.maxContactsYearly || selectedPlan.maxContacts || selectedPlan.maxPermanentGuests)
+                        ).toLocaleString('en-IN')} contacts
+                      </strong>
                     </div>
                     <div className="flex justify-between">
                       <span>Duration:</span>

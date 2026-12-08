@@ -1,5 +1,6 @@
 import prisma from '../database/prisma.js';
 import subscriptionService from './subscription.service.js';
+import * as consentService from './consent.service.js';
 import { normalizePhone, phoneRegex } from '@smart-invitation/shared';
 
 export class GuestService {
@@ -7,8 +8,9 @@ export class GuestService {
    * List guests with search, filtering, pagination, and sorting (tenant isolated)
    */
   async listGuests(userId, { search = '', relation = '', page = 1, limit = 20, sortBy = 'fullName', sortOrder = 'asc' } = {}) {
+    await consentService.requireContactConsent(userId);
     const pageNum = Math.max(1, parseInt(page, 10) || 1);
-    const limitNum = Math.min(100, Math.max(1, parseInt(limit, 10) || 20));
+    const limitNum = Math.min(500, Math.max(1, parseInt(limit, 10) || 20));
     const skip = (pageNum - 1) * limitNum;
 
     const where = {
@@ -62,6 +64,7 @@ export class GuestService {
    * Retrieve single guest by ID (tenant isolated)
    */
   async getGuestById(userId, guestId) {
+    await consentService.requireContactConsent(userId);
     const guest = await prisma.guest.findFirst({
       where: { id: guestId, userId },
       include: {
@@ -94,6 +97,7 @@ export class GuestService {
    * Create a new permanent guest (tenant isolated)
    */
   async createGuest(userId, data) {
+    await consentService.requireContactConsent(userId);
     // Enforce permanent guest limit & active subscription
     await subscriptionService.enforceLimit(userId, 'ADD_PERMANENT_GUEST', { count: 1 });
 
@@ -142,6 +146,7 @@ export class GuestService {
    * Update an existing guest (tenant isolated)
    */
   async updateGuest(userId, guestId, data) {
+    await consentService.requireContactConsent(userId);
     await subscriptionService.enforceLimit(userId, 'REQUIRE_ACTIVE');
 
     // Verify ownership
@@ -203,6 +208,7 @@ export class GuestService {
    * Delete a permanent guest (tenant isolated)
    */
   async deleteGuest(userId, guestId) {
+    await consentService.requireContactConsent(userId);
     await subscriptionService.enforceLimit(userId, 'REQUIRE_ACTIVE');
 
     const existing = await prisma.guest.findFirst({
@@ -227,6 +233,7 @@ export class GuestService {
    * Bulk delete multiple guests (tenant isolated)
    */
   async bulkDeleteGuests(userId, guestIds) {
+    await consentService.requireContactConsent(userId);
     await subscriptionService.enforceLimit(userId, 'REQUIRE_ACTIVE');
 
     if (!Array.isArray(guestIds) || guestIds.length === 0) {

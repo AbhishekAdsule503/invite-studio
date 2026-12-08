@@ -7,6 +7,8 @@ import { Input } from '@/components/ui/Input';
 import { Badge } from '@/components/ui/Badge';
 import { guestService, Guest } from '@/services/guest.service';
 import { eventService, EventGuest } from '@/services/event.service';
+import { ContactConsentGate } from '@/components/consent/ContactConsentGate';
+import { useAuth } from '@/features/auth/AuthContext';
 
 interface AddEventGuestsModalProps {
   isOpen: boolean;
@@ -25,6 +27,8 @@ export function AddEventGuestsModal({
   onClose,
   onSuccess
 }: AddEventGuestsModalProps) {
+  const { user } = useAuth();
+  const hasContactConsent = user?.consents?.hasContactConsent === true;
   const [activeTab, setActiveTab] = useState<'SELECT_EXISTING' | 'ADD_NEW'>('SELECT_EXISTING');
 
   // Existing guests state
@@ -51,17 +55,17 @@ export function AddEventGuestsModal({
   const assignedPhones = new Set(currentEventGuests.map((eg) => eg.whatsappNumber));
 
   useEffect(() => {
-    if (isOpen) {
+    if (isOpen && hasContactConsent) {
       setError('');
       setSelectedGuestIds(new Set());
       setLoadingGuests(true);
       guestService
-        .listGuests({ limit: 100 })
+        .listGuests({ limit: 500 })
         .then((res) => setAllGuests(res.guests))
         .catch(() => setError('Failed to load guest directory'))
         .finally(() => setLoadingGuests(false));
     }
-  }, [isOpen]);
+  }, [isOpen, hasContactConsent]);
 
   if (!isOpen) return null;
 
@@ -195,14 +199,23 @@ export function AddEventGuestsModal({
 
         {/* Tab Content */}
         <div className="p-6 overflow-y-auto flex-1 space-y-4">
-          {error && (
-            <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 font-medium flex items-center space-x-1.5">
-              <AlertCircle className="w-4 h-4 shrink-0" />
-              <span>{error}</span>
-            </div>
-          )}
+          {!hasContactConsent ? (
+            <ContactConsentGate
+              compact
+              source="ADD_EVENT_GUESTS_MODAL"
+              reason={user?.consents?.contactConsentReason || 'MISSING'}
+              onCancel={onClose}
+            />
+          ) : (
+            <>
+              {error && (
+                <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 font-medium flex items-center space-x-1.5">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  <span>{error}</span>
+                </div>
+              )}
 
-          {activeTab === 'SELECT_EXISTING' ? (
+              {activeTab === 'SELECT_EXISTING' ? (
             <div className="space-y-4">
               {/* Search Bar */}
               <div className="relative">
@@ -347,6 +360,8 @@ export function AddEventGuestsModal({
               </div>
             </form>
           )}
+            </>
+          )}
         </div>
 
         {/* Footer */}
@@ -355,7 +370,7 @@ export function AddEventGuestsModal({
             Cancel
           </Button>
 
-          {activeTab === 'SELECT_EXISTING' ? (
+          {!hasContactConsent ? null : activeTab === 'SELECT_EXISTING' ? (
             <Button
               variant="primary"
               size="sm"

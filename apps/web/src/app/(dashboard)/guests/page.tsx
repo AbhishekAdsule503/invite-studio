@@ -22,8 +22,14 @@ import { Badge } from '@/components/ui/Badge';
 import { guestService, Guest } from '@/services/guest.service';
 import { AddGuestModal } from '@/components/guests/AddGuestModal';
 import { ExcelImportModal } from '@/components/guests/ExcelImportModal';
+import { ContactConsentGate } from '@/components/consent/ContactConsentGate';
+import { useAuth } from '@/features/auth/AuthContext';
 
 export default function GuestsPage() {
+  const { user, loading: authLoading } = useAuth();
+  const hasContactConsent = user?.consents?.hasContactConsent === true;
+  const [consentRequired, setConsentRequired] = useState(false);
+
   const [guests, setGuests] = useState<Guest[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -43,8 +49,13 @@ export default function GuestsPage() {
   const [bulkDeleting, setBulkDeleting] = useState(false);
 
   const fetchGuests = useCallback(async () => {
+    if (!hasContactConsent) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setError('');
+    setConsentRequired(false);
     try {
       const data = await guestService.listGuests({
         search: searchTerm,
@@ -56,19 +67,29 @@ export default function GuestsPage() {
       setTotalPages(data.pagination.totalPages);
       setTotalGuests(data.pagination.total);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Failed to load guests.';
-      setError(msg);
+      const code = (err as { response?: { data?: { code?: string } } })?.response?.data?.code;
+      if (code === 'CONTACT_CONSENT_REQUIRED') {
+        setConsentRequired(true);
+      } else {
+        const msg = err instanceof Error ? err.message : 'Failed to load guests.';
+        setError(msg);
+      }
     } finally {
       setLoading(false);
     }
-  }, [searchTerm, relationFilter, page]);
+  }, [hasContactConsent, searchTerm, relationFilter, page]);
 
   useEffect(() => {
+    if (authLoading) return;
+    if (!hasContactConsent) {
+      setLoading(false);
+      return;
+    }
     const delayDebounce = setTimeout(() => {
       fetchGuests();
     }, 250);
     return () => clearTimeout(delayDebounce);
-  }, [fetchGuests]);
+  }, [authLoading, hasContactConsent, fetchGuests]);
 
   const handleSelectAll = (checked: boolean) => {
     if (checked) {
@@ -142,12 +163,12 @@ export default function GuestsPage() {
         </div>
 
         <div className="flex items-center flex-wrap gap-2.5">
-          <Button variant="outline" size="sm" onClick={() => setIsExcelModalOpen(true)}>
+          <Button variant="outline" size="sm" onClick={() => setIsExcelModalOpen(true)} disabled={!hasContactConsent || consentRequired}>
             <Upload className="w-4 h-4 mr-1.5" />
             <span>Import Excel</span>
           </Button>
 
-          <Button variant="outline" size="sm" onClick={handleExport} disabled={totalGuests === 0}>
+          <Button variant="outline" size="sm" onClick={handleExport} disabled={!hasContactConsent || consentRequired || totalGuests === 0}>
             <Download className="w-4 h-4 mr-1.5" />
             <span>Export</span>
           </Button>
@@ -155,6 +176,7 @@ export default function GuestsPage() {
           <Button
             variant="primary"
             size="sm"
+            disabled={!hasContactConsent || consentRequired}
             onClick={() => {
               setEditingGuest(null);
               setIsAddModalOpen(true);
@@ -165,6 +187,18 @@ export default function GuestsPage() {
           </Button>
         </div>
       </div>
+
+      {(!hasContactConsent || consentRequired) && !authLoading ? (
+        <ContactConsentGate
+          source="MY_GUESTS_PAGE"
+          reason={user?.consents?.contactConsentReason || 'MISSING'}
+          onConsentGranted={() => {
+            setConsentRequired(false);
+            fetchGuests();
+          }}
+        />
+      ) : (
+        <>
 
       {error && (
         <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-sm text-red-700 font-medium flex items-center space-x-2">
@@ -410,6 +444,8 @@ export default function GuestsPage() {
           </div>
         )}
       </Card>
+      </>
+      )}
 
       {/* Add / Edit Guest Modal */}
       <AddGuestModal

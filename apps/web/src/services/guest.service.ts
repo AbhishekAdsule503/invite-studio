@@ -123,14 +123,20 @@ export const guestService = {
     return res.data;
   },
 
-  async confirmExcelImport(rows: Array<{
-    fullName: string;
-    whatsappNumber: string;
-    email?: string | null;
-    address?: string | null;
-    relation?: string | null;
-  }>): Promise<{ importedCount: number }> {
-    const res = await apiClient.post<{ success: boolean; importedCount: number }>('/guests/import/confirm', { rows });
+  async confirmExcelImport(
+    rows: Array<{
+      fullName: string;
+      whatsappNumber: string;
+      email?: string | null;
+      address?: string | null;
+      relation?: string | null;
+    }>,
+    hostDeclarationAccepted = false
+  ): Promise<{ importedCount: number }> {
+    const res = await apiClient.post<{ success: boolean; importedCount: number }>('/guests/import/confirm', {
+      rows,
+      hostDeclarationAccepted
+    });
     return res.data;
   },
 

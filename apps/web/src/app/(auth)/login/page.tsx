@@ -3,7 +3,8 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
-import { Mail, ArrowRight, ShieldCheck, Sparkles, AlertCircle } from 'lucide-react';
+import Link from 'next/link';
+import { Mail, ArrowRight, ShieldCheck, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/Card';
@@ -22,15 +23,25 @@ export default function LoginPage() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
 
+  // Separate explicit consent checkboxes (all unchecked by default)
+  const [privacyPolicyAccepted, setPrivacyPolicyAccepted] = useState(false);
+  const [termsAccepted, setTermsAccepted] = useState(false);
+  const [contactConsentGranted, setContactConsentGranted] = useState(false);
+  const [promotionalConsentGranted, setPromotionalConsentGranted] = useState(false);
+
   // Field error states
   const [nameError, setNameError] = useState('');
   const [emailError, setEmailError] = useState('');
+  const [privacyError, setPrivacyError] = useState('');
+  const [termsError, setTermsError] = useState('');
   const [generalError, setGeneralError] = useState('');
   const [loading, setLoading] = useState(false);
 
   const resetErrors = () => {
     setNameError('');
     setEmailError('');
+    setPrivacyError('');
+    setTermsError('');
     setGeneralError('');
   };
 
@@ -53,6 +64,14 @@ export default function LoginPage() {
         setNameError('Full name must be at least 2 characters');
         hasError = true;
       }
+      if (!privacyPolicyAccepted) {
+        setPrivacyError('You must accept the Privacy Policy to register.');
+        hasError = true;
+      }
+      if (!termsAccepted) {
+        setTermsError('You must accept the Terms & Conditions to register.');
+        hasError = true;
+      }
     }
 
     if (!cleanEmail) {
@@ -65,11 +84,22 @@ export default function LoginPage() {
 
     if (hasError) return;
 
+    const registrationConsents =
+      activeTab === 'register'
+        ? {
+            privacyPolicyAccepted,
+            termsAccepted,
+            contactConsentGranted,
+            promotionalConsentGranted
+          }
+        : undefined;
+
     setLoading(true);
     try {
       const response = await authService.sendEmailOtp(cleanEmail, {
         name: cleanName || undefined,
-        isRegistration: activeTab === 'register'
+        isRegistration: activeTab === 'register',
+        consents: registrationConsents
       });
 
       if (typeof window !== 'undefined') {
@@ -78,6 +108,8 @@ export default function LoginPage() {
           JSON.stringify({
             name: cleanName,
             email: cleanEmail,
+            isRegistration: activeTab === 'register',
+            consents: registrationConsents,
             otpSentAt: Date.now(),
             cooldownSeconds: response.resendCooldownSeconds || 60
           })
@@ -197,6 +229,109 @@ export default function LoginPage() {
               autoFocus={activeTab === 'login'}
             />
 
+            {activeTab === 'register' && (
+              <div className="p-3.5 rounded-xl bg-[#FAF7F2] border border-[#E7DEC9] space-y-3 text-left">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[#380C19]">
+                  Privacy &amp; Consent Preferences
+                </p>
+
+                {/* A. Mandatory Privacy Policy */}
+                <div>
+                  <label className="flex items-start gap-2.5 text-xs text-charcoal-800 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={privacyPolicyAccepted}
+                      onChange={(e) => {
+                        setPrivacyPolicyAccepted(e.target.checked);
+                        if (privacyError) setPrivacyError('');
+                        if (generalError) setGeneralError('');
+                      }}
+                      className="mt-0.5 h-4 w-4 rounded border-charcoal-300 text-brand-600 focus:ring-brand-500 shrink-0 cursor-pointer"
+                    />
+                    <span>
+                      I have read and agree to the{' '}
+                      <Link
+                        href="/privacy"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-brand-700 font-semibold underline hover:text-brand-800"
+                      >
+                        Privacy Policy
+                      </Link>
+                      . <span className="text-rose-600 font-semibold">*</span>
+                    </span>
+                  </label>
+                  {privacyError && (
+                    <p className="mt-1 ml-6 text-[11px] text-rose-600 font-medium">{privacyError}</p>
+                  )}
+                </div>
+
+                {/* B. Mandatory Terms & Conditions */}
+                <div>
+                  <label className="flex items-start gap-2.5 text-xs text-charcoal-800 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={termsAccepted}
+                      onChange={(e) => {
+                        setTermsAccepted(e.target.checked);
+                        if (termsError) setTermsError('');
+                        if (generalError) setGeneralError('');
+                      }}
+                      className="mt-0.5 h-4 w-4 rounded border-charcoal-300 text-brand-600 focus:ring-brand-500 shrink-0 cursor-pointer"
+                    />
+                    <span>
+                      I have read and agree to the{' '}
+                      <Link
+                        href="/terms"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-brand-700 font-semibold underline hover:text-brand-800"
+                      >
+                        Terms &amp; Conditions
+                      </Link>
+                      . <span className="text-rose-600 font-semibold">*</span>
+                    </span>
+                  </label>
+                  {termsError && (
+                    <p className="mt-1 ml-6 text-[11px] text-rose-600 font-medium">{termsError}</p>
+                  )}
+                </div>
+
+                {/* C. Separate Contact Data Processing Consent */}
+                <div className="pt-2 border-t border-[#E7DEC9]/80">
+                  <label className="flex items-start gap-2.5 text-xs text-charcoal-800 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={contactConsentGranted}
+                      onChange={(e) => setContactConsentGranted(e.target.checked)}
+                      className="mt-0.5 h-4 w-4 rounded border-charcoal-300 text-brand-600 focus:ring-brand-500 shrink-0 cursor-pointer"
+                    />
+                    <span>
+                      I consent to A Social Toolkit accessing and processing my contact information for managing event guest lists and invitations.
+                    </span>
+                  </label>
+                  <p className="mt-1 ml-6 text-[11px] text-charcoal-500 leading-relaxed">
+                    Needed only if you choose to import or store guest contacts. Never sold or used for promotional marketing, and can be withdrawn anytime in Settings.
+                  </p>
+                </div>
+
+                {/* D. Optional Promotional Updates */}
+                <div className="pt-2 border-t border-[#E7DEC9]/80">
+                  <label className="flex items-start gap-2.5 text-xs text-charcoal-700 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={promotionalConsentGranted}
+                      onChange={(e) => setPromotionalConsentGranted(e.target.checked)}
+                      className="mt-0.5 h-4 w-4 rounded border-charcoal-300 text-brand-600 focus:ring-brand-500 shrink-0 cursor-pointer"
+                    />
+                    <span>
+                      I would like to receive product updates and promotional announcements from A Social Toolkit (Optional).
+                    </span>
+                  </label>
+                </div>
+              </div>
+            )}
+
             <Button type="submit" className="w-full mt-2" size="md" isLoading={loading}>
               <Mail className="w-4 h-4 mr-2" />
               <span>
@@ -238,7 +373,15 @@ export default function LoginPage() {
               Isolated multi-tenant account security
             </p>
             <p className="text-[11px] text-charcoal-400">
-              By continuing, you agree to A Social Toolkit&apos;s privacy terms and host policies.
+              Review our{' '}
+              <Link href="/privacy" className="text-brand-700 hover:underline font-medium">
+                Privacy Policy
+              </Link>{' '}
+              and{' '}
+              <Link href="/terms" className="text-brand-700 hover:underline font-medium">
+                Terms &amp; Conditions
+              </Link>
+              .
             </p>
           </div>
         </CardContent>

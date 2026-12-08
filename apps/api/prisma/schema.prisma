@@ -103,6 +103,8 @@ model User {
   workspaceMembers     WorkspaceMember[]      @relation("WorkspaceOwner")
   workspaceMemberships WorkspaceMember[]      @relation("WorkspaceMemberships")
   automatedWhatsAppLogs AutomatedWhatsAppLog[]
+  consents             UserConsent[]
+  consentAuditEvents   ConsentAuditEvent[]
 
   @@index([mobile])
 }
@@ -249,11 +251,13 @@ model SubscriptionPlan {
   currency                 String                @default("INR")
   hasMonthlyBilling        Boolean               @default(false)
   hasYearlyBilling         Boolean               @default(true)
-  maxEvents                Int                   @default(3)
-  maxGuestsPerEvent        Int                   @default(50)
-  maxPermanentGuests       Int                   @default(100)
-  maxContacts              Int                   @default(100)
+  maxEvents                Int                   @default(2)
+  maxGuestsPerEvent        Int                   @default(500)
+  maxPermanentGuests       Int                   @default(200)
+  maxContacts              Int                   @default(200)
+  maxContactsYearly        Int                   @default(750)
   maxCampaignsPerMonth     Int                   @default(2)
+  maxCampaignsPerMonthYearly Int                 @default(4)
   maxAutomatedWhatsApp     Int                   @default(0)
   maxWorkspaceMembers      Int                   @default(1)
   canExportContacts        Boolean               @default(false)
@@ -469,6 +473,61 @@ model AutomatedWhatsAppLog {
 
   @@index([userId, billingPeriodStart])
   @@index([status])
+}
+
+// 18. UserConsent & ConsentAuditEvent (Explicit Privacy, Terms & Contact Data Consent Ledger)
+enum ConsentType {
+  PRIVACY_POLICY
+  TERMS_AND_CONDITIONS
+  CONTACT_DATA_PROCESSING
+  PROMOTIONAL_COMMUNICATION
+  HOST_GUEST_DATA_DECLARATION
+}
+
+enum ConsentStatus {
+  GRANTED
+  WITHDRAWN
+}
+
+model UserConsent {
+  id            String        @id @default(uuid())
+  userId        String
+  consentType   ConsentType
+  status        ConsentStatus @default(GRANTED)
+  policyVersion String
+  purpose       String
+  source        String
+  grantedAt     DateTime?
+  withdrawnAt   DateTime?
+  ipAddress     String?
+  userAgent     String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, consentType])
+  @@index([userId, status])
+  @@index([consentType, policyVersion])
+}
+
+model ConsentAuditEvent {
+  id            String      @id @default(uuid())
+  userId        String
+  consentType   ConsentType
+  action        String      // 'GRANTED' | 'WITHDRAWN' | 'RE_CONSENTED' | 'DECLARATION_CONFIRMED' | 'DELETION_REQUESTED'
+  policyVersion String
+  source        String
+  purpose       String?
+  ipAddress     String?
+  userAgent     String?
+  metadata      Json?
+  createdAt     DateTime    @default(now())
+
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([consentType])
 }
 
 

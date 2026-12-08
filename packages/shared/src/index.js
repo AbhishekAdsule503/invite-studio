@@ -77,11 +77,19 @@ export const sendOtpSchema = z.object({
   isRegistration: z.union([z.boolean(), z.string()]).optional()
 });
 
+export const registrationConsentPayloadSchema = z.object({
+  privacyPolicyAccepted: z.boolean().optional(),
+  termsAccepted: z.boolean().optional(),
+  contactConsentGranted: z.boolean().optional(),
+  promotionalConsentGranted: z.boolean().optional()
+}).optional();
+
 export const sendEmailOtpSchema = z.object({
   email: z.string().trim().email('Please enter a valid email address'),
   name: z.string().trim().min(2, 'Full name must be at least 2 characters').max(100).optional(),
   isRegistration: z.union([z.boolean(), z.string()]).optional(),
-  linkMobile: z.string().trim().optional().or(z.literal(''))
+  linkMobile: z.string().trim().optional().or(z.literal('')),
+  consents: registrationConsentPayloadSchema
 });
 
 export const verifyOtpSchema = z.object({
@@ -95,7 +103,8 @@ export const verifyEmailOtpSchema = z.object({
   email: z.string().trim().email('Please enter a valid email address'),
   otp: z.string().length(5, 'OTP must be exactly 5 digits'),
   name: z.string().trim().min(2, 'Full name must be at least 2 characters').max(100).optional(),
-  linkMobile: z.string().trim().optional().or(z.literal(''))
+  linkMobile: z.string().trim().optional().or(z.literal('')),
+  consents: registrationConsentPayloadSchema
 });
 
 export const completeProfileSchema = z.object({
@@ -127,7 +136,8 @@ export const guestImportConfirmSchema = z.object({
       address: z.string().optional().nullable(),
       relation: z.string().optional().nullable()
     })
-  ).min(1, 'At least one valid guest row is required for import')
+  ).min(1, 'At least one valid guest row is required for import'),
+  hostDeclarationAccepted: z.boolean().optional()
 });
 
 // Zod schemas for Event Management
@@ -323,6 +333,74 @@ export function validateEventDeadline(eventDate, deadlineType, deadlineDate, day
 }
 
 // Phase 6: Subscription, Payment, Support Ticket & Setting Schemas
+export const UNIFORM_MAX_GUESTS_PER_EVENT = 500;
+
+export const FINAL_SUBSCRIPTION_CATALOG = {
+  PERSONAL: {
+    code: 'PERSONAL',
+    name: 'Personal',
+    priceMonthly: 9900,
+    priceYearly: 99900,
+    monthly: {
+      price: 9900,
+      maxContacts: 200,
+      maxCampaignsPerMonth: 2,
+      maxGuestsPerEvent: 500,
+      maxAutomatedWhatsApp: 0
+    },
+    yearly: {
+      price: 99900,
+      maxContacts: 750,
+      maxCampaignsPerMonth: 4,
+      maxGuestsPerEvent: 500,
+      maxAutomatedWhatsApp: 0
+    },
+    maxWorkspaceMembers: 1
+  },
+  FAMILY: {
+    code: 'FAMILY',
+    name: 'Family',
+    priceMonthly: 19900,
+    priceYearly: 199900,
+    monthly: {
+      price: 19900,
+      maxContacts: 500,
+      maxCampaignsPerMonth: 5,
+      maxGuestsPerEvent: 500,
+      maxAutomatedWhatsApp: 0
+    },
+    yearly: {
+      price: 199900,
+      maxContacts: 1500,
+      maxCampaignsPerMonth: 10,
+      maxGuestsPerEvent: 500,
+      maxAutomatedWhatsApp: 0
+    },
+    maxWorkspaceMembers: 1
+  },
+  FAMILY_PLUS: {
+    code: 'FAMILY_PLUS',
+    name: 'Family Plus',
+    priceMonthly: 39900,
+    priceYearly: 399900,
+    monthly: {
+      price: 39900,
+      maxContacts: 1000,
+      maxCampaignsPerMonth: 8,
+      maxGuestsPerEvent: 500,
+      maxAutomatedWhatsApp: 500
+    },
+    yearly: {
+      price: 399900,
+      maxContacts: 3000,
+      maxCampaignsPerMonth: 16,
+      maxGuestsPerEvent: 500,
+      maxAutomatedWhatsApp: 500
+    },
+    maxWorkspaceMembers: 2
+  }
+};
+
 export const planCreateSchema = z.object({
   name: z.string().min(1, 'Plan name is required').max(100),
   code: z.string().min(2, 'Plan code is required').max(50).toUpperCase(),
@@ -332,8 +410,22 @@ export const planCreateSchema = z.object({
   hasMonthlyBilling: z.boolean().optional().default(false),
   hasYearlyBilling: z.boolean().optional().default(true),
   maxEvents: z.number().int().min(1, 'Max events must be at least 1'),
-  maxGuestsPerEvent: z.number().int().min(1, 'Max guests per event must be at least 1'),
-  maxPermanentGuests: z.number().int().min(1, 'Max permanent guests must be at least 1').default(100),
+  maxGuestsPerEvent: z.number().int().min(1, 'Max guests per event must be at least 1').default(500),
+  maxPermanentGuests: z.number().int().min(1, 'Max permanent guests must be at least 1').default(200),
+  maxContacts: z.number().int().min(1).optional(),
+  maxContactsYearly: z.number().int().min(1).optional(),
+  maxCampaignsPerMonth: z.number().int().min(1).optional(),
+  maxCampaignsPerMonthYearly: z.number().int().min(1).optional(),
+  maxAutomatedWhatsApp: z.number().int().min(0).optional(),
+  maxWorkspaceMembers: z.number().int().min(1).optional(),
+  canExportContacts: z.boolean().optional(),
+  canImportContacts: z.boolean().optional(),
+  hasReminders: z.boolean().optional(),
+  reminderTypes: z.union([z.array(z.string()), z.string()]).optional().nullable(),
+  canCustomBranding: z.boolean().optional(),
+  hasPrioritySupport: z.boolean().optional(),
+  hasFamilyCategorisation: z.boolean().optional(),
+  hasAdvancedSearch: z.boolean().optional(),
   canUploadCustomTemplates: z.boolean().default(false),
   canCustomInviteUpload: z.boolean().default(false),
   tier: z.number().int().min(0).default(0),
@@ -342,7 +434,9 @@ export const planCreateSchema = z.object({
   isActive: z.boolean().optional().default(true),
   isLegacy: z.boolean().optional().default(false),
   description: z.string().optional().nullable(),
-  features: z.array(z.string()).optional()
+  features: z.array(z.string()).optional(),
+  razorpayMonthlyPlanId: z.string().trim().optional().nullable(),
+  razorpayYearlyPlanId: z.string().trim().optional().nullable()
 });
 
 export const planUpdateSchema = planCreateSchema.partial();
@@ -399,5 +493,71 @@ export const systemSettingsUpdateSchema = z.object({
       value: z.string()
     })
   ).min(1, 'At least one setting must be provided')
+});
+
+// ==========================================
+// PRIVACY & CONSENT CONSTANTS & SCHEMAS
+// ==========================================
+
+export const ConsentType = {
+  PRIVACY_POLICY: 'PRIVACY_POLICY',
+  TERMS_AND_CONDITIONS: 'TERMS_AND_CONDITIONS',
+  CONTACT_DATA_PROCESSING: 'CONTACT_DATA_PROCESSING',
+  PROMOTIONAL_COMMUNICATION: 'PROMOTIONAL_COMMUNICATION',
+  HOST_GUEST_DATA_DECLARATION: 'HOST_GUEST_DATA_DECLARATION'
+};
+
+export const ConsentStatus = {
+  GRANTED: 'GRANTED',
+  WITHDRAWN: 'WITHDRAWN'
+};
+
+export const DEFAULT_CONSENT_VERSIONS = {
+  PRIVACY_POLICY: '2026-12-v1',
+  TERMS_AND_CONDITIONS: '2026-12-v1',
+  CONTACT_DATA_PROCESSING: '2026-12-v1',
+  PROMOTIONAL_COMMUNICATION: '2026-12-v1',
+  HOST_GUEST_DATA_DECLARATION: '2026-12-v1'
+};
+
+export const CONSENT_TEXTS = {
+  PRIVACY_POLICY_LABEL: 'I have read and agree to the Privacy Policy.',
+  TERMS_LABEL: 'I have read and agree to the Terms & Conditions.',
+  CONTACT_CONSENT_LABEL:
+    'I explicitly consent to A Social Toolkit accessing, storing, and processing the contact information I choose to import or upload, solely for managing my event guest lists, sending invitations on my behalf, and tracking RSVPs.',
+  CONTACT_CONSENT_SUMMARY:
+    'A Social Toolkit only accesses, stores, or processes contacts that you explicitly choose to enter, import from Excel/CSV, or select from your device. Your contact data is never sold or used for promotional marketing, and you can withdraw this consent at any time.',
+  PROMOTIONAL_CONSENT_LABEL:
+    'I would like to receive product updates, celebratory event inspiration, and promotional announcements from A Social Toolkit (optional).',
+  HOST_DECLARATION_LABEL:
+    'I confirm that I am authorized by these guests or have an appropriate personal relationship with them to share their contact details for this event invitation, and that I am the host or authorized organizer.',
+  GUEST_RSVP_PRIVACY_NOTICE:
+    'Your RSVP details (response status, guest count, and optional notes) are collected solely on behalf of the event host to coordinate attendance for this event and are not used for promotional marketing.'
+};
+
+export const consentGrantSchema = z.object({
+  consentType: z.enum([
+    ConsentType.PRIVACY_POLICY,
+    ConsentType.TERMS_AND_CONDITIONS,
+    ConsentType.CONTACT_DATA_PROCESSING,
+    ConsentType.PROMOTIONAL_COMMUNICATION,
+    ConsentType.HOST_GUEST_DATA_DECLARATION
+  ]),
+  source: z.string().trim().min(2).max(100),
+  purpose: z.string().trim().max(500).optional()
+});
+
+export const consentWithdrawSchema = z.object({
+  consentType: z.enum([
+    ConsentType.CONTACT_DATA_PROCESSING,
+    ConsentType.PROMOTIONAL_COMMUNICATION
+  ]),
+  source: z.string().trim().min(2).max(100),
+  reason: z.string().trim().max(500).optional()
+});
+
+export const deletionRequestSchema = z.object({
+  scope: z.enum(['CONTACTS', 'ACCOUNT']).default('CONTACTS'),
+  notes: z.string().trim().max(1000).optional()
 });
 

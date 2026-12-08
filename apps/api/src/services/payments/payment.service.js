@@ -46,6 +46,7 @@ export class PaymentService {
     }
 
     const amount = cycle === 'MONTHLY' ? plan.priceMonthly : plan.priceYearly;
+    const configuredRazorpayPlanId = cycle === 'MONTHLY' ? plan.razorpayMonthlyPlanId : plan.razorpayYearlyPlanId;
 
     if (amount <= 0) {
       const err = new Error('Free or trial plans do not require payment processing.');
@@ -75,6 +76,7 @@ export class PaymentService {
         planId: plan.id,
         planCode: plan.code,
         billingCycle: cycle,
+        razorpayPlanId: configuredRazorpayPlanId || '',
         userMobile: user.mobile
       }
     });
@@ -94,6 +96,7 @@ export class PaymentService {
           planName: plan.name,
           planCode: plan.code,
           billingCycle: cycle,
+          razorpayPlanId: configuredRazorpayPlanId || null,
           isSandbox: orderData.isSandbox || false,
           receipt
         })
@@ -107,6 +110,7 @@ export class PaymentService {
       keyId: orderData.keyId,
       transactionId: transaction.id,
       billingCycle: cycle,
+      razorpayPlanId: configuredRazorpayPlanId || null,
       plan: {
         id: plan.id,
         name: plan.name,
@@ -557,19 +561,44 @@ export class PaymentService {
             });
           } else if (eventType === 'subscription.activated' || eventType === 'subscription.charged') {
             if (subEntity?.status === 'active') {
+              const resolvedCycle =
+                subEntity?.notes?.billingCycle?.toUpperCase() === 'YEARLY' || userSub.billingCycle === 'YEARLY'
+                  ? 'YEARLY'
+                  : 'MONTHLY';
+              const fallbackDays = resolvedCycle === 'YEARLY' ? 365 : 30;
               const periodStart = subEntity?.current_start ? new Date(subEntity.current_start * 1000) : now;
-              const periodEnd = subEntity?.current_end
+              const expiresAt = subEntity?.current_end
                 ? new Date(subEntity.current_end * 1000)
-                : new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
+                : new Date(now.getTime() + fallbackDays * 24 * 60 * 60 * 1000);
+              // Campaign quotas ALWAYS reset monthly (30 days), even for Annual subscribers
+              const monthlyEnd = new Date(
+                Math.min(expiresAt.getTime(), periodStart.getTime() + 30 * 24 * 60 * 60 * 1000)
+              );
+
               await prisma.userSubscription.update({
                 where: { id: userSub.id },
                 data: {
                   status: 'ACTIVE',
+                  billingCycle: resolvedCycle,
                   startsAt: periodStart,
-                  expiresAt: periodEnd,
+                  expiresAt,
                   currentPeriodStartsAt: periodStart,
-                  currentPeriodEndsAt: periodEnd,
+                  currentPeriodEndsAt: monthlyEnd,
+                  monthlyAutomatedWhatsAppCount: 0,
                   cancelledAt: null
+                }
+              });
+
+              await prisma.subscriptionHistory.create({
+                data: {
+                  userId: userSub.userId,
+                  planId: userSub.planId,
+                  status: 'ACTIVE',
+                  startsAt: periodStart,
+                  expiresAt,
+                  reason: eventType === 'subscription.charged' ? 'RENEWAL' : 'RAZORPAY_PAYMENT',
+                  notes: `Razorpay ${eventType} verified (${resolvedCycle})`,
+                  performedBy: 'SYSTEM'
                 }
               });
             }

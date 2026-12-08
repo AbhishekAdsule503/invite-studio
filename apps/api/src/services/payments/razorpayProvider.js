@@ -148,6 +148,53 @@ export class RazorpayProvider extends PaymentProvider {
   }
 
   /**
+   * Creates a recurring Razorpay Subscription when a real Razorpay Plan ID is configured.
+   * Does NOT auto-create Razorpay plans.
+   */
+  async createSubscription({ planId, totalCount, notes = {} }) {
+    if (!planId || typeof planId !== 'string') {
+      const err = new Error('A configured Razorpay Plan ID is required for recurring subscription creation.');
+      err.statusCode = 400;
+      err.code = 'RAZORPAY_PLAN_ID_MISSING';
+      throw err;
+    }
+
+    this._refreshState();
+
+    if (this.isConfigured && !this.keyId.startsWith('rzp_test_mock')) {
+      if (this.client?.subscriptions?.create) {
+        const sub = await this.client.subscriptions.create({
+          plan_id: planId,
+          customer_notify: 1,
+          total_count: totalCount || 12,
+          notes
+        });
+        return {
+          subscriptionId: sub.id,
+          planId: sub.plan_id,
+          status: sub.status,
+          keyId: this.keyId,
+          isSandbox: false
+        };
+      }
+    }
+
+    if (config.isProduction) {
+      const err = new Error('Payment gateway credentials are not configured in production.');
+      err.statusCode = 503;
+      throw err;
+    }
+
+    return {
+      subscriptionId: `sub_sbx_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`,
+      planId,
+      status: 'created',
+      keyId: this.keyId || 'rzp_test_mock_invite_studio',
+      isSandbox: true
+    };
+  }
+
+  /**
    * Verifies cryptographic HMAC-SHA256 signature for payment verification
    */
   async verifyPaymentSignature({ orderId, paymentId, signature }) {

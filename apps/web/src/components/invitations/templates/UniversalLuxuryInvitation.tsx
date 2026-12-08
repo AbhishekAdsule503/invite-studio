@@ -1,12 +1,11 @@
 'use client';
 
-import React, { useState } from 'react';
-import Link from 'next/link';
+import React from 'react';
+import Image from 'next/image';
 import {
   ShieldCheck,
   Check,
   X,
-  Share2,
   Calendar,
   Clock,
   Sparkles,
@@ -77,8 +76,6 @@ export function UniversalLuxuryInvitation({
   onRsvp,
   onChangeResponse
 }: InvitationTemplateProps) {
-  const [shareCopied, setShareCopied] = useState(false);
-
   const currentAttendees = attendeeCount && attendeeCount > 0
     ? attendeeCount
     : companionCount > 0
@@ -113,26 +110,6 @@ export function UniversalLuxuryInvitation({
   // Cover image
   const coverImage = invitation.coverImageUrl?.trim() || null;
 
-  const handleShare = async () => {
-    if (typeof window === 'undefined') return;
-    const url = window.location.href;
-    if (navigator.share) {
-      try {
-        await navigator.share({
-          title: invitation.eventName,
-          text: `You are cordially invited to ${invitation.eventName}!`,
-          url
-        });
-        return;
-      } catch {
-        // Fall back to clipboard
-      }
-    }
-    await navigator.clipboard.writeText(url);
-    setShareCopied(true);
-    setTimeout(() => setShareCopied(false), 2500);
-  };
-
   const scrollToRsvp = () => {
     const el = document.getElementById('rsvp-section');
     if (el) {
@@ -154,10 +131,17 @@ export function UniversalLuxuryInvitation({
         <div className="absolute bottom-4 sm:bottom-5 right-4 sm:right-5 w-2 h-2 rotate-45 border border-[#D8B66E] pointer-events-none z-20" />
 
         <div className="relative z-10 px-5 sm:px-12 md:px-16 pt-10 sm:pt-14 pb-12 sm:pb-16 text-center">
-          {/* 1. Brand Identity & Monogram Seal */}
+          {/* 1. Brand Identity & Official AST Logo Seal */}
           <header className="flex flex-col items-center">
-            <div className="w-12 h-12 rounded-full border border-[#D8B66E] bg-[#401526] text-[#D8B66E] flex items-center justify-center shadow-sm">
-              <span className="font-serif italic text-xl font-normal select-none">A</span>
+            <div className="w-14 h-14 rounded-full border border-[#D8B66E] bg-[#380C19] flex items-center justify-center p-2 shadow-sm">
+              <Image
+                src="/brand/logo.png"
+                alt="A Social Toolkit Logo"
+                width={38}
+                height={26}
+                className="object-contain"
+                priority
+              />
             </div>
             <div className="mt-3 text-[10px] tracking-[0.35em] uppercase text-[#34232B] font-semibold">
               A SOCIAL TOOLKIT
@@ -423,24 +407,16 @@ export function UniversalLuxuryInvitation({
             </div>
           </section>
 
-          {/* Quick Share Link */}
-          <div className="mt-10 pt-4 flex justify-center">
-            <button
-              type="button"
-              onClick={handleShare}
-              className="inline-flex items-center gap-2 text-xs text-[#887A78] hover:text-[#401526] transition-colors cursor-pointer"
-            >
-              <Share2 className="w-3.5 h-3.5 text-[#D8B66E]" />
-              <span>{shareCopied ? 'Link Copied to Clipboard!' : 'Share Invitation Link'}</span>
-            </button>
-          </div>
-
           {/* 8. Privacy Footer */}
           <footer className="mt-12 pt-8 border-t border-[#E9DED1] text-center space-y-3 flex flex-col items-center">
-            <div className="inline-flex items-center gap-2.5 px-4 py-2 sm:px-5 sm:py-2.5 rounded-full bg-[#FAF5EE] border border-[#D8B66E]/50 text-xs sm:text-sm text-[#380C19] shadow-xs">
+            <div className="max-w-lg inline-flex flex-col sm:flex-row items-center gap-2.5 px-4 py-3 sm:px-5 rounded-2xl bg-[#FAF5EE] border border-[#D8B66E]/50 text-xs text-[#380C19] shadow-xs">
               <ShieldCheck className="w-4 h-4 text-[#A88234] shrink-0" />
               <span>
-                <strong className="font-semibold text-[#2D0A17]">Your response is private.</strong> Only aggregate attendance counts are shared with the host.
+                <strong className="font-semibold text-[#2D0A17]">Your response is private.</strong>{' '}
+                Your RSVP details (response, guest count, and optional notes) are collected solely on behalf of the host to coordinate attendance and are never used for promotional marketing.{' '}
+                <a href="/privacy" className="underline font-semibold text-[#5C2032]">
+                  Privacy Policy
+                </a>
               </span>
             </div>
             <div className="text-[10px] tracking-[0.25em] uppercase text-[#887A78] font-medium pt-1">

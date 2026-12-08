@@ -15,6 +15,9 @@ import {
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { guestService, ExcelPreviewResponse, ExcelImportRow } from '@/services/guest.service';
+import { ContactConsentGate } from '@/components/consent/ContactConsentGate';
+import { useAuth } from '@/features/auth/AuthContext';
+import { CONSENT_TEXTS } from '@smart-invitation/shared';
 
 interface ExcelImportModalProps {
   isOpen: boolean;
@@ -23,12 +26,16 @@ interface ExcelImportModalProps {
 }
 
 export function ExcelImportModal({ isOpen, onClose, onSuccess }: ExcelImportModalProps) {
+  const { user } = useAuth();
+  const hasContactConsent = user?.consents?.hasContactConsent === true;
+
   const [step, setStep] = useState<'UPLOAD' | 'PREVIEW'>('UPLOAD');
   const [file, setFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);
   const [importing, setImporting] = useState(false);
   const [error, setError] = useState('');
   const [preview, setPreview] = useState<ExcelPreviewResponse | null>(null);
+  const [hostDeclarationAccepted, setHostDeclarationAccepted] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   if (!isOpen) return null;
@@ -73,11 +80,16 @@ export function ExcelImportModal({ isOpen, onClose, onSuccess }: ExcelImportModa
       return;
     }
 
+    if (!hostDeclarationAccepted) {
+      setError('Please confirm the host guest-data declaration before confirming import.');
+      return;
+    }
+
     setImporting(true);
     setError('');
 
     try {
-      await guestService.confirmExcelImport(validRows);
+      await guestService.confirmExcelImport(validRows, hostDeclarationAccepted);
       onSuccess();
       onClose();
     } catch (err: unknown) {
@@ -92,6 +104,7 @@ export function ExcelImportModal({ isOpen, onClose, onSuccess }: ExcelImportModa
     setStep('UPLOAD');
     setFile(null);
     setPreview(null);
+    setHostDeclarationAccepted(false);
     setError('');
   };
 
@@ -131,7 +144,14 @@ export function ExcelImportModal({ isOpen, onClose, onSuccess }: ExcelImportModa
             </div>
           )}
 
-          {step === 'UPLOAD' ? (
+          {!hasContactConsent ? (
+            <ContactConsentGate
+              compact
+              source="EXCEL_IMPORT_MODAL"
+              reason={user?.consents?.contactConsentReason || 'MISSING'}
+              onCancel={onClose}
+            />
+          ) : step === 'UPLOAD' ? (
             <div className="space-y-6">
               {/* Step 1 banner */}
               <div className="p-4 rounded-xl bg-surface-warm border border-surface-border flex flex-col sm:flex-row items-center justify-between gap-3">
@@ -248,13 +268,38 @@ export function ExcelImportModal({ isOpen, onClose, onSuccess }: ExcelImportModa
                   </tbody>
                 </table>
               </div>
+
+              {/* Separate Host Guest-Data Declaration (not proof of guest consent) */}
+              <div className="p-3.5 rounded-xl bg-[#FAF7F2] border border-[#E7DEC9]">
+                <label className="flex items-start gap-2.5 text-xs text-charcoal-800 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={hostDeclarationAccepted}
+                    onChange={(e) => {
+                      setHostDeclarationAccepted(e.target.checked);
+                      if (error) setError('');
+                    }}
+                    className="mt-0.5 h-4 w-4 rounded border-charcoal-300 text-brand-600 focus:ring-brand-500 shrink-0 cursor-pointer"
+                  />
+                  <span className="leading-relaxed">
+                    <span className="font-semibold text-[#380C19]">Host Declaration (Required):</span>{' '}
+                    {CONSENT_TEXTS.HOST_DECLARATION_LABEL}
+                  </span>
+                </label>
+              </div>
             </div>
           )}
         </div>
 
         {/* Modal Footer */}
         <div className="px-6 py-4 border-t border-surface-border flex items-center justify-between bg-surface-card">
-          {step === 'PREVIEW' ? (
+          {!hasContactConsent ? (
+            <div className="w-full flex justify-end">
+              <Button variant="ghost" size="sm" onClick={onClose}>
+                Close
+              </Button>
+            </div>
+          ) : step === 'PREVIEW' ? (
             <>
               <Button variant="outline" size="sm" onClick={handleReset} disabled={importing}>
                 <ArrowLeft className="w-3.5 h-3.5 mr-1.5" />
@@ -265,7 +310,7 @@ export function ExcelImportModal({ isOpen, onClose, onSuccess }: ExcelImportModa
                 size="sm"
                 onClick={handleConfirmImport}
                 isLoading={importing}
-                disabled={!preview || preview.validCount === 0}
+                disabled={!preview || preview.validCount === 0 || !hostDeclarationAccepted}
               >
                 <span>Confirm &amp; Import {preview?.validCount || 0} Guest(s)</span>
                 <ArrowRight className="w-3.5 h-3.5 ml-1.5" />

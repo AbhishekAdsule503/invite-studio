@@ -8,6 +8,7 @@ import {
 import { authenticateToken } from '../../middlewares/auth.js';
 import { enforceTenant } from '../../middlewares/tenant.js';
 import { requireActiveSubscription } from '../../middlewares/subscriptionLimits.js';
+import { requireContactConsent } from '../../middlewares/consent.js';
 import { validateRequest } from '../../middlewares/validateRequest.js';
 import * as eventController from './event.controller.js';
 
@@ -29,10 +30,10 @@ router.post('/', requireActiveSubscription, validateRequest(eventCreateSchema), 
 router.put('/:id', requireActiveSubscription, validateRequest(eventUpdateSchema), eventController.updateEvent);
 router.delete('/:id', requireActiveSubscription, eventController.deleteEvent);
 
-// Event-wise Guest Management
-router.get('/:id/guests', eventController.listEventGuests);
-router.post('/:id/guests', requireActiveSubscription, validateRequest(eventAddExistingGuestsSchema), eventController.addExistingGuests);
-router.post('/:id/guests/new', requireActiveSubscription, validateRequest(eventAddNewGuestSchema), eventController.addNewGuest);
-router.delete('/:id/guests/:eventGuestId', requireActiveSubscription, eventController.removeEventGuest);
+// Event-wise Guest Management (all access or mutate guest contacts, so require explicit contact consent)
+router.get('/:id/guests', requireContactConsent, eventController.listEventGuests);
+router.post('/:id/guests', requireContactConsent, requireActiveSubscription, validateRequest(eventAddExistingGuestsSchema), eventController.addExistingGuests);
+router.post('/:id/guests/new', requireContactConsent, requireActiveSubscription, validateRequest(eventAddNewGuestSchema), eventController.addNewGuest);
+router.delete('/:id/guests/:eventGuestId', requireContactConsent, requireActiveSubscription, eventController.removeEventGuest);
 
 export default router;

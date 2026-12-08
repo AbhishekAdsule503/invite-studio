@@ -71,6 +71,29 @@ export class InvitationService {
     let existingCount = 0;
     const defaultMsg = customMessage || (template ? template.defaultMessage : null);
 
+    const toCreate = [];
+    const toRegenerate = [];
+
+    for (const guest of eventGuests) {
+      const existing = existingMap.get(guest.id);
+      if (existing) {
+        if (regenerate) {
+          toRegenerate.push(existing);
+        } else {
+          existingCount++;
+        }
+      } else {
+        toCreate.push({
+          eventId,
+          eventGuestId: guest.id,
+          templateId: templateId || null,
+          token: this.generateToken(),
+          personalizedMessage: defaultMsg || null,
+          whatsappStatus: 'PENDING'
+        });
+      }
+    }
+
     await prisma.$transaction(
       async (tx) => {
         // If a custom cover/card image is provided, persist it to the celebration event
@@ -81,43 +104,28 @@ export class InvitationService {
           });
         }
 
-        for (const guest of eventGuests) {
-          const existing = existingMap.get(guest.id);
+        if (toCreate.length > 0) {
+          await tx.invitation.createMany({ data: toCreate });
+          generatedCount += toCreate.length;
+        }
 
-          if (existing) {
-            if (regenerate) {
-              // Regenerate token and update template
-              const newToken = this.generateToken();
-              await tx.invitation.update({
+        if (toRegenerate.length > 0) {
+          await Promise.all(
+            toRegenerate.map((existing) =>
+              tx.invitation.update({
                 where: { id: existing.id },
                 data: {
-                  token: newToken,
+                  token: this.generateToken(),
                   templateId: templateId || existing.templateId,
                   personalizedMessage: defaultMsg || existing.personalizedMessage
                 }
-              });
-              generatedCount++;
-            } else {
-              existingCount++;
-            }
-          } else {
-            // Create new invitation
-            const token = this.generateToken();
-            await tx.invitation.create({
-              data: {
-                eventId,
-                eventGuestId: guest.id,
-                templateId: templateId || null,
-                token,
-                personalizedMessage: defaultMsg || null,
-                whatsappStatus: 'PENDING'
-              }
-            });
-            generatedCount++;
-          }
+              })
+            )
+          );
+          generatedCount += toRegenerate.length;
         }
       },
-      { maxWait: 15000, timeout: 30000 }
+      { maxWait: 15000, timeout: 45000 }
     );
 
     return {
@@ -151,7 +159,7 @@ export class InvitationService {
     const hostName = event.user?.name || 'Your Host';
 
     const pageNum = Math.max(1, parseInt(page, 10) || 1);
-    const limitNum = Math.min(200, Math.max(1, parseInt(limit, 10) || 50));
+    const limitNum = Math.min(500, Math.max(1, parseInt(limit, 10) || 50));
     const skip = (pageNum - 1) * limitNum;
 
     const where = {
@@ -455,9 +463,6 @@ export class InvitationService {
     }
 
     const effectiveDeadline = calculateEffectiveDeadline(invitation.event);
-
-    const appOrigin = config.appOrigin || (config.isProduction ? '' : 'http://localhost:3000');
-    const invitationUrl = `${appOrigin}/invite/${invitation.token}`;
     const hostName = invitation.event.user?.name || 'Your Host';
 
     // Dynamic placeholder resolution for invitee view
@@ -523,7 +528,6 @@ export class InvitationService {
       eventName: invitation.event.name,
       eventType: invitation.event.eventType,
       hostName,
-      invitationUrl,
       eventDate: invitation.event.eventDate,
       eventTime: invitation.event.eventTime,
       venue: invitation.event.venue,

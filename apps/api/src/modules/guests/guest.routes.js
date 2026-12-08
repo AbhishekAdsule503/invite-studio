@@ -9,6 +9,7 @@ import {
 import { authenticateToken } from '../../middlewares/auth.js';
 import { enforceTenant } from '../../middlewares/tenant.js';
 import { requireActiveSubscription } from '../../middlewares/subscriptionLimits.js';
+import { requireContactConsent } from '../../middlewares/consent.js';
 import { validateRequest } from '../../middlewares/validateRequest.js';
 import * as guestController from './guest.controller.js';
 
@@ -34,24 +35,24 @@ const upload = multer({
 router.use(authenticateToken);
 router.use(enforceTenant);
 
-// Excel template & export
+// Excel template (blank sample schema) & contact export
 router.get('/template', requireActiveSubscription, guestController.downloadTemplate);
-router.get('/export', requireActiveSubscription, guestController.exportGuests);
+router.get('/export', requireContactConsent, requireActiveSubscription, guestController.exportGuests);
 
-// Excel import preview & confirm
-router.post('/import/preview', requireActiveSubscription, upload.single('file'), guestController.previewImport);
-router.post('/import/confirm', requireActiveSubscription, validateRequest(guestImportConfirmSchema), guestController.confirmImport);
+// Excel import preview & confirm (requireContactConsent runs BEFORE upload.single('file') so files are not processed without consent)
+router.post('/import/preview', requireContactConsent, requireActiveSubscription, upload.single('file'), guestController.previewImport);
+router.post('/import/confirm', requireContactConsent, requireActiveSubscription, validateRequest(guestImportConfirmSchema), guestController.confirmImport);
 
 // Bulk actions
-router.post('/bulk-delete', requireActiveSubscription, validateRequest(guestBulkDeleteSchema), guestController.bulkDeleteGuests);
+router.post('/bulk-delete', requireContactConsent, requireActiveSubscription, validateRequest(guestBulkDeleteSchema), guestController.bulkDeleteGuests);
 
-// Read operations (retained in read-only mode for existing Free/expired accounts)
-router.get('/', guestController.listGuests);
-router.get('/:id', guestController.getGuest);
+// Read operations (require explicit contact consent)
+router.get('/', requireContactConsent, guestController.listGuests);
+router.get('/:id', requireContactConsent, guestController.getGuest);
 
-// Write operations (require active paid subscription & quota checks)
-router.post('/', requireActiveSubscription, validateRequest(guestCreateSchema), guestController.createGuest);
-router.put('/:id', requireActiveSubscription, validateRequest(guestUpdateSchema), guestController.updateGuest);
-router.delete('/:id', requireActiveSubscription, guestController.deleteGuest);
+// Write operations (require explicit contact consent + active paid subscription & quota checks)
+router.post('/', requireContactConsent, requireActiveSubscription, validateRequest(guestCreateSchema), guestController.createGuest);
+router.put('/:id', requireContactConsent, requireActiveSubscription, validateRequest(guestUpdateSchema), guestController.updateGuest);
+router.delete('/:id', requireContactConsent, requireActiveSubscription, guestController.deleteGuest);
 
 export default router;

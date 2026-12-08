@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import {
   Sparkles,
   CalendarDays,
@@ -12,7 +13,6 @@ import {
   XCircle,
   ArrowUpRight,
   Lock,
-  Share2,
   HelpCircle,
   Flag,
   UserCheck,
@@ -62,7 +62,6 @@ export function WeddingTemplate({
 }: InvitationTemplateProps) {
   // Local pending selection before confirming
   const [selectedChoice, setSelectedChoice] = useState<'IN' | 'OUT'>(rsvpStatus || 'IN');
-  const [shareCopied, setShareCopied] = useState(false);
 
   const currentAttendees = attendeeCount && attendeeCount > 0
     ? attendeeCount
@@ -87,26 +86,6 @@ export function WeddingTemplate({
 
   const daysLeft = getDaysLeft(invitation.effectiveDeadline);
 
-  const handleShare = async () => {
-    if (typeof window === 'undefined') return;
-    const url = window.location.href;
-    if (navigator.share) {
-      try {
-        await navigator.share({
-          title: invitation.eventName,
-          text: `You're invited to ${invitation.eventName}!`,
-          url
-        });
-        return;
-      } catch {
-        // Fall back to clipboard
-      }
-    }
-    await navigator.clipboard.writeText(url);
-    setShareCopied(true);
-    setTimeout(() => setShareCopied(false), 2500);
-  };
-
   const scrollToRsvp = () => {
     const el = document.getElementById('wedding-rsvp-section');
     if (el) {
@@ -124,8 +103,15 @@ export function WeddingTemplate({
         {/* BrandHeader */}
         <header className="flex items-center justify-between px-2 sm:px-6 md:px-10 py-5">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-full bg-[#401526] flex items-center justify-center shrink-0 shadow-sm">
-              <span className="font-serif text-[#d8b66e] text-lg leading-none italic font-normal">A</span>
+            <div className="w-11 h-11 rounded-xl border border-[#d8b66e]/50 bg-[#380C19] flex items-center justify-center p-1.5 shrink-0 shadow-sm">
+              <Image
+                src="/brand/logo.png"
+                alt="A Social Toolkit Logo"
+                width={34}
+                height={23}
+                className="object-contain"
+                priority
+              />
             </div>
             <div className="flex flex-col leading-none">
               <span className="text-[11px] tracking-[0.32em] font-medium text-[#34232b]">
@@ -555,15 +541,24 @@ export function WeddingTemplate({
             <ShieldCheck className="w-5 h-5 text-[#A88234]" />
           </div>
           <p className="text-xs sm:text-sm leading-relaxed text-[#380C19] max-w-[560px]">
-            <strong className="font-semibold text-[#2D0A17]">Your response is private.</strong> Only the event host can view aggregate attendance numbers. Your individual response is never displayed publicly or to other guests.
+            <strong className="font-semibold text-[#2D0A17]">Your response is private.</strong> Your RSVP details (response status, guest count, and notes) are collected solely on behalf of the host to coordinate attendance, never shown to other guests, and never used for promotional marketing.{' '}
+            <a href="/privacy" className="underline font-semibold text-[#5C2032]">
+              Privacy Policy
+            </a>
           </p>
         </section>
 
         {/* InviteFooter */}
         <footer className="bg-[#2a0e19] text-[#fffdfc] rounded-2xl px-6 md:px-12 py-7 flex flex-col md:flex-row items-center justify-between gap-4 shadow-lg">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-full border border-[#d8b66e]/50 flex items-center justify-center shrink-0">
-              <span className="font-serif italic text-[#d8b66e] text-sm">A</span>
+            <div className="w-10 h-10 rounded-xl border border-[#d8b66e]/50 bg-[#380C19] flex items-center justify-center p-1 shrink-0">
+              <Image
+                src="/brand/logo.png"
+                alt="A Social Toolkit Logo"
+                width={30}
+                height={20}
+                className="object-contain"
+              />
             </div>
             <div>
               <p className="text-[11px] tracking-[0.28em] text-[#fffdfc] uppercase font-medium">
@@ -576,15 +571,6 @@ export function WeddingTemplate({
           </div>
 
           <div className="flex items-center gap-3 text-[#fffdfc]/70 text-xs">
-            <button
-              type="button"
-              onClick={handleShare}
-              className="inline-flex items-center gap-1.5 hover:text-[#d8b66e] transition-colors cursor-pointer"
-            >
-              <Share2 className="w-3.5 h-3.5 text-[#d8b66e]" />
-              <span>{shareCopied ? 'Link Copied!' : 'Share'}</span>
-            </button>
-            <span className="text-[#fffdfc]/30">·</span>
             <Link href="/" className="hover:text-[#d8b66e] transition-colors">
               <span>Home</span>
             </Link>

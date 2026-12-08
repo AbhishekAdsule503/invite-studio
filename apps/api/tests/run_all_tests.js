@@ -166,7 +166,12 @@ async function main() {
 
     try {
       const authRes = await authService.verifyEmailOtpAndLogin(newEmail, '987654', {
-        name: 'Fresh Registered Host'
+        name: 'Fresh Registered Host',
+        consents: {
+          privacyPolicyAccepted: true,
+          termsAccepted: true,
+          contactConsentGranted: true
+        }
       });
       assert.strictEqual(authRes.success, true);
       assert.strictEqual(authRes.isNewUser, true);

@@ -228,11 +228,17 @@ export function UnavailableTemplateFallback({
           <div className="pt-4 border-t border-[#e9ded1] text-center space-y-2">
             <p className="flex items-center justify-center text-[11px] text-[#887a78]">
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 mr-1 shrink-0" />
-              <span>Private RSVP &mdash; Only the host can view aggregate responses</span>
+              <span>Private RSVP &mdash; Collected solely for the host to coordinate attendance; never used for marketing.</span>
             </p>
-            <Link href="/" className="inline-block text-[11px] text-[#401526] hover:underline font-medium">
-              Powered by A Social Toolkit
-            </Link>
+            <div className="flex items-center justify-center gap-3 text-[11px]">
+              <Link href="/privacy" className="text-[#5c2032] hover:underline font-medium">
+                Privacy Policy
+              </Link>
+              <span className="text-[#d8cfc4]">&middot;</span>
+              <Link href="/" className="text-[#401526] hover:underline font-medium">
+                Powered by A Social Toolkit
+              </Link>
+            </div>
           </div>
         </div>
       </Card>

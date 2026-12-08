@@ -10,8 +10,7 @@ import {
   CheckCircle2,
   XCircle,
   ShieldCheck,
-  AlertCircle,
-  Share2
+  AlertCircle
 } from 'lucide-react';
 import { InvitationTemplateProps } from './types';
 
@@ -57,7 +56,6 @@ export function AnniversaryTemplate({
   onChangeResponse
 }: InvitationTemplateProps) {
   const [selectedChoice, setSelectedChoice] = useState<'IN' | 'OUT'>(rsvpStatus || 'IN');
-  const [shareCopied, setShareCopied] = useState(false);
 
   const currentAttendees = attendeeCount && attendeeCount > 0
     ? attendeeCount
@@ -87,26 +85,6 @@ export function AnniversaryTemplate({
   });
 
   const daysLeft = getDaysRemaining(invitation.effectiveDeadline);
-
-  const handleShare = async () => {
-    if (typeof window === 'undefined') return;
-    const url = window.location.href;
-    if (navigator.share) {
-      try {
-        await navigator.share({
-          title: invitation.eventName,
-          text: `You're invited to celebrate ${invitation.eventName}!`,
-          url
-        });
-        return;
-      } catch {
-        // Fall back to clipboard
-      }
-    }
-    await navigator.clipboard.writeText(url);
-    setShareCopied(true);
-    setTimeout(() => setShareCopied(false), 2500);
-  };
 
   const scrollToRsvp = () => {
     const el = document.getElementById('anniversary-rsvp-section');
@@ -428,20 +406,19 @@ export function AnniversaryTemplate({
 
         {/* Privacy Note & Footer */}
         <div className="mt-8 text-center space-y-3">
-          <p className="flex items-center justify-center text-xs font-medium text-[#8e6e83] gap-1.5">
-            <ShieldCheck className="w-4 h-4 text-[#c48a7a]" />
-            <span>Private RSVP Guarantee &mdash; Response shared only with the host</span>
-          </p>
+          <div className="max-w-lg mx-auto px-4 py-3 rounded-2xl bg-white/80 border border-[#c48a7a]/30 text-xs text-[#6a4c5b] space-y-1">
+            <p className="flex items-center justify-center font-medium text-[#4a2e3a] gap-1.5">
+              <ShieldCheck className="w-4 h-4 text-[#c48a7a] shrink-0" />
+              <span>Private RSVP Guarantee &mdash; Shared only with the host</span>
+            </p>
+            <p className="text-[11px] leading-relaxed">
+              Your RSVP details (response status, guest count, and optional notes) are collected solely on behalf of the event host to coordinate attendance and are never used for promotional marketing.{' '}
+              <Link href="/privacy" className="underline font-medium hover:text-[#4a2e3a]">
+                Privacy Policy
+              </Link>
+            </p>
+          </div>
           <div className="flex items-center justify-center gap-4 text-xs text-[#8e6e83]/80">
-            <button
-              type="button"
-              onClick={handleShare}
-              className="inline-flex items-center gap-1 hover:text-[#4a2e3a] transition-colors cursor-pointer"
-            >
-              <Share2 className="w-3 h-3 text-[#c48a7a]" />
-              <span>{shareCopied ? 'Link Copied' : 'Share Invitation'}</span>
-            </button>
-            <span>·</span>
             <Link href="/" className="hover:text-[#4a2e3a] transition-colors">
               A SOCIAL TOOLKIT
             </Link>

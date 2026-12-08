@@ -77,7 +77,7 @@ export default function InvitationsPage() {
         eventId: selectedEventId,
         search: search.trim() || undefined,
         status: statusFilter === 'ALL' ? undefined : statusFilter,
-        limit: 100
+        limit: 500
       });
       setInvitations(res.invitations);
       setSelectedIds(new Set());

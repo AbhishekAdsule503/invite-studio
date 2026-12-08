@@ -8,6 +8,7 @@ import {
 import { authenticateToken } from '../../middlewares/auth.js';
 import { enforceTenant } from '../../middlewares/tenant.js';
 import { requireActiveSubscription } from '../../middlewares/subscriptionLimits.js';
+import { requireContactConsent } from '../../middlewares/consent.js';
 import { validateRequest } from '../../middlewares/validateRequest.js';
 import * as invitationController from './invitation.controller.js';
 
@@ -42,10 +43,10 @@ router.use(enforceTenant);
 router.get('/', invitationController.listInvitations);
 router.get('/:id', invitationController.getInvitation);
 
-// Write operations (require active paid subscription)
-router.post('/', requireActiveSubscription, validateRequest(invitationCreateSchema), invitationController.createInvitations);
+// Write operations (require active paid subscription; creating/sending invitations to guests also requires contact consent)
+router.post('/', requireContactConsent, requireActiveSubscription, validateRequest(invitationCreateSchema), invitationController.createInvitations);
 router.put('/:id', requireActiveSubscription, validateRequest(invitationUpdateSchema), invitationController.updateInvitation);
-router.post('/:id/mark-sent', requireActiveSubscription, invitationController.markInvitationSent);
+router.post('/:id/mark-sent', requireContactConsent, requireActiveSubscription, invitationController.markInvitationSent);
 router.delete('/:id', requireActiveSubscription, invitationController.deleteInvitation);
 
 export default router;

@@ -140,11 +140,46 @@ export class SubscriptionService {
   }
 
   /**
+   * Resolves interval-specific quota limits from the authoritative DB plan record
+   * and verified subscription billing cycle (Monthly vs Annual).
+   * Never trusts frontend-submitted limits or intervals.
+   */
+  resolvePlanLimitsForCycle(plan, billingCycle = 'MONTHLY') {
+    const cycle = String(billingCycle || 'MONTHLY').toUpperCase() === 'YEARLY' ? 'YEARLY' : 'MONTHLY';
+    const isYearly = cycle === 'YEARLY';
+
+    const contactLimit = isYearly
+      ? (plan.maxContactsYearly || plan.maxContacts || plan.maxPermanentGuests || 200)
+      : (plan.maxContacts || plan.maxPermanentGuests || 200);
+
+    const campaignLimit = isYearly
+      ? (plan.maxCampaignsPerMonthYearly || plan.maxCampaignsPerMonth || plan.maxEvents || 2)
+      : (plan.maxCampaignsPerMonth || plan.maxEvents || 2);
+
+    // Uniform 500 guests/event across all 3 core paid plans (Monthly & Annual)
+    const maxGuestsPerEvent = ['PERSONAL', 'FAMILY', 'FAMILY_PLUS'].includes(plan.code)
+      ? 500
+      : (plan.maxGuestsPerEvent || 500);
+
+    const whatsAppLimit = plan.maxAutomatedWhatsApp || 0;
+    const memberLimit = plan.maxWorkspaceMembers || 1;
+
+    return {
+      billingCycle: cycle,
+      contactLimit,
+      campaignLimit,
+      maxGuestsPerEvent,
+      whatsAppLimit,
+      memberLimit
+    };
+  }
+
+  /**
    * Resolves or initializes current monthly billing period window
    * @param {Object} subscription 
    * @returns {Promise<{ start: Date, end: Date }>}
    */
-  async resolveBillingPeriod(subscription) {
+  async resolveBillingPeriod(subscription, db = prisma) {
     const now = new Date();
     const existingStart = subscription.currentPeriodStartsAt ? new Date(subscription.currentPeriodStartsAt) : null;
     const existingEnd = subscription.currentPeriodEndsAt ? new Date(subscription.currentPeriodEndsAt) : null;
@@ -153,7 +188,7 @@ export class SubscriptionService {
       return { start: existingStart, end: existingEnd };
     }
 
-    // Compute monthly window from startsAt anchor (30-day billing cycle)
+    // Compute monthly window from startsAt anchor (30-day billing cycle; applies monthly even on Annual plans)
     const anchor = new Date(subscription.startsAt || subscription.createdAt);
     const cycleMs = 30 * 24 * 60 * 60 * 1000;
     const elapsedCycles = Math.floor(Math.max(0, now.getTime() - anchor.getTime()) / cycleMs);
@@ -162,7 +197,7 @@ export class SubscriptionService {
 
     // Save updated billing period boundaries
     try {
-      await prisma.userSubscription.update({
+      await db.userSubscription.update({
         where: { id: subscription.id },
         data: {
           currentPeriodStartsAt: start,
@@ -180,8 +215,8 @@ export class SubscriptionService {
    * Retrieves active subscription, quotas, and current consumption for a user/workspace
    * @param {string} userId - Workspace owner userId
    */
-  async getCurrentSubscription(userId) {
-    let subscription = await prisma.userSubscription.findUnique({
+  async getCurrentSubscription(userId, db = prisma) {
+    let subscription = await db.userSubscription.findUnique({
       where: { userId },
       include: { plan: true }
     });
@@ -189,15 +224,15 @@ export class SubscriptionService {
     if (!subscription) {
       // User has no subscription yet. Do not auto-assign Free plan.
       const [contactsCount, campaignsCount, whatsAppCount, workspaceMembersCount] = await Promise.all([
-        prisma.guest.count({ where: { userId } }),
-        prisma.event.count({ where: { userId } }),
-        prisma.automatedWhatsAppLog.count({
+        db.guest.count({ where: { userId } }),
+        db.event.count({ where: { userId } }),
+        db.automatedWhatsAppLog.count({
           where: {
             userId,
             status: { in: ['SUBMITTED', 'DELIVERED'] }
           }
         }),
-        prisma.workspaceMember.count({
+        db.workspaceMember.count({
           where: {
             workspaceId: userId,
             status: { in: ['ACCEPTED', 'PENDING'] }
@@ -268,20 +303,24 @@ export class SubscriptionService {
     }
 
     const lifecycle = await this.evaluateSubscriptionState(subscription);
-    const billingPeriod = await this.resolveBillingPeriod(subscription);
+    const billingPeriod = await this.resolveBillingPeriod(subscription, db);
 
     const plan = subscription.plan;
-    const contactLimit = plan.maxContacts || plan.maxPermanentGuests || 100;
-    const campaignLimit = plan.maxCampaignsPerMonth || plan.maxEvents || 2;
-    const whatsAppLimit = plan.maxAutomatedWhatsApp || 0;
-    const memberLimit = plan.maxWorkspaceMembers || 1;
+    const {
+      billingCycle: resolvedCycle,
+      contactLimit,
+      campaignLimit,
+      maxGuestsPerEvent: resolvedGuestsPerEvent,
+      whatsAppLimit,
+      memberLimit
+    } = this.resolvePlanLimitsForCycle(plan, subscription.billingCycle);
 
     // Calculate real database usage
     const [contactsCount, campaignsCount, whatsAppCount, workspaceMembersCount] = await Promise.all([
       // 1. Unique saved contacts in workspace
-      prisma.guest.count({ where: { userId } }),
-      // 2. Newly created campaigns in current billing cycle
-      prisma.event.count({
+      db.guest.count({ where: { userId } }),
+      // 2. Newly created campaigns in current monthly billing cycle
+      db.event.count({
         where: {
           userId,
           createdAt: {
@@ -290,8 +329,8 @@ export class SubscriptionService {
           }
         }
       }),
-      // 3. Automated WhatsApp messages dispatched in current billing cycle
-      prisma.automatedWhatsAppLog.count({
+      // 3. Automated WhatsApp messages dispatched in current monthly billing cycle
+      db.automatedWhatsAppLog.count({
         where: {
           userId,
           billingPeriodStart: billingPeriod.start,
@@ -299,7 +338,7 @@ export class SubscriptionService {
         }
       }),
       // 4. Workspace members occupying slots (owner + accepted + pending invitations)
-      prisma.workspaceMember.count({
+      db.workspaceMember.count({
         where: {
           workspaceId: userId,
           status: { in: ['ACCEPTED', 'PENDING'] }
@@ -331,7 +370,7 @@ export class SubscriptionService {
       inGracePeriod: lifecycle.inGracePeriod,
       graceDaysRemaining: lifecycle.graceDaysRemaining,
       daysRemaining: lifecycle.daysRemaining,
-      billingCycle: subscription.billingCycle || 'MONTHLY',
+      billingCycle: resolvedCycle,
       startsAt: subscription.startsAt,
       expiresAt: subscription.expiresAt,
       cancelledAt: subscription.cancelledAt,
@@ -348,10 +387,14 @@ export class SubscriptionService {
         priceYearly: plan.priceYearly || 0,
         currency: plan.currency,
         maxContacts: contactLimit,
+        maxContactsMonthly: plan.maxContacts || plan.maxPermanentGuests || 200,
+        maxContactsYearly: plan.maxContactsYearly || plan.maxContacts || 750,
         maxCampaignsPerMonth: campaignLimit,
+        maxCampaignsPerMonthMonthly: plan.maxCampaignsPerMonth || plan.maxEvents || 2,
+        maxCampaignsPerMonthYearly: plan.maxCampaignsPerMonthYearly || plan.maxCampaignsPerMonth || 4,
         maxAutomatedWhatsApp: whatsAppLimit,
         maxWorkspaceMembers: memberLimit,
-        maxGuestsPerEvent: plan.maxGuestsPerEvent,
+        maxGuestsPerEvent: resolvedGuestsPerEvent,
         canExportContacts: Boolean(plan.canExportContacts),
         canImportContacts: Boolean(plan.canImportContacts),
         hasReminders: Boolean(plan.hasReminders),
@@ -404,7 +447,7 @@ export class SubscriptionService {
           remaining: Math.max(0, contactLimit - contactsCount),
           percentage: Math.min(100, Math.round((contactsCount / contactLimit) * 100))
         },
-        maxGuestsPerEvent: plan.maxGuestsPerEvent
+        maxGuestsPerEvent: resolvedGuestsPerEvent
       }
     };
   }
@@ -438,8 +481,18 @@ export class SubscriptionService {
       } catch {
         reminderTypes = [];
       }
+      const monthlyLimits = this.resolvePlanLimitsForCycle(p, 'MONTHLY');
+      const yearlyLimits = this.resolvePlanLimitsForCycle(p, 'YEARLY');
+
       return {
         ...p,
+        maxGuestsPerEvent: 500,
+        maxContacts: monthlyLimits.contactLimit,
+        maxContactsYearly: yearlyLimits.contactLimit,
+        maxCampaignsPerMonth: monthlyLimits.campaignLimit,
+        maxCampaignsPerMonthYearly: yearlyLimits.campaignLimit,
+        monthlyPlanConfigured: Boolean(p.razorpayMonthlyPlanId),
+        yearlyPlanConfigured: Boolean(p.razorpayYearlyPlanId),
         features,
         reminderTypes
       };
@@ -450,10 +503,11 @@ export class SubscriptionService {
    * Centralized backend subscription entitlement & quota enforcement
    * @param {string} userId - Workspace owner userId
    * @param {string} action - Action being guarded
-   * @param {Object} [meta] - Contextual metadata (count, reminderType, etc.)
+   * @param {Object} [meta] - Contextual metadata (count, reminderType, tx, etc.)
    */
   async enforceLimit(userId, action, meta = {}) {
-    const current = await this.getCurrentSubscription(userId);
+    const db = meta.tx || prisma;
+    const current = await this.getCurrentSubscription(userId, db);
 
     const allowedStatuses = ['ACTIVE', 'CANCELLED'];
 
@@ -701,13 +755,15 @@ export class SubscriptionService {
         const eventId = meta.eventId;
         const additional = meta.count || 1;
         if (eventId) {
-          const currentCount = await prisma.eventGuest.count({ where: { eventId } });
+          const currentCount = await db.eventGuest.count({ where: { eventId } });
           if (currentCount + additional > plan.maxGuestsPerEvent) {
             const err = new Error(
-              `Guest limit per event reached (${plan.maxGuestsPerEvent} guests per event). Upgrade your plan to invite more guests.`
+              `Guest limit per event reached (${currentCount}/${plan.maxGuestsPerEvent} maximum guests per event). Cannot add ${additional} more guest(s).`
             );
             err.statusCode = 403;
             err.code = 'LIMIT_EVENT_GUESTS_REACHED';
+            err.currentUsage = currentCount;
+            err.maxUsage = plan.maxGuestsPerEvent;
             throw err;
           }
         }

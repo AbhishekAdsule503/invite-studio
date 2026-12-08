@@ -81,7 +81,7 @@ export default function InviteeRsvpPage({ params }: PageProps) {
 
       const res = await invitationService.submitPublicRsvp(token, {
         status: choice,
-        attendeeCount: resolvedAttendees,
+        ...(choice === 'IN' ? { attendeeCount: resolvedAttendees } : {}),
         companionCount: choice === 'IN' ? Math.max(0, resolvedAttendees - 1) : 0
       });
       setRsvpStatus(choice);

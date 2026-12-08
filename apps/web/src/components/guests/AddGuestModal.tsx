@@ -5,6 +5,8 @@ import { X, UserPlus, Smartphone, AlertCircle, Check } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { guestService, Guest } from '@/services/guest.service';
+import { ContactConsentGate } from '@/components/consent/ContactConsentGate';
+import { useAuth } from '@/features/auth/AuthContext';
 
 interface AddGuestModalProps {
   isOpen: boolean;
@@ -14,6 +16,8 @@ interface AddGuestModalProps {
 }
 
 export function AddGuestModal({ isOpen, onClose, onSuccess, initialData }: AddGuestModalProps) {
+  const { user } = useAuth();
+  const hasContactConsent = user?.consents?.hasContactConsent === true;
   const [fullName, setFullName] = useState(initialData?.fullName || '');
   const [whatsappNumber, setWhatsappNumber] = useState(initialData?.whatsappNumber || '');
   const [email, setEmail] = useState(initialData?.email || '');
@@ -44,10 +48,15 @@ export function AddGuestModal({ isOpen, onClose, onSuccess, initialData }: AddGu
 
   if (!isOpen) return null;
 
-  // Browser Contact Picker API (Part C)
+  // Browser Contact Picker API (Part C) — strictly gated by explicit contact consent
   const handleDeviceContactPicker = async () => {
     setError('');
     setContactPickerNotice('');
+
+    if (!hasContactConsent) {
+      setError('Please grant contact data processing consent before accessing your device contacts.');
+      return;
+    }
 
     // Feature detection for Web Contacts API
     if ('contacts' in navigator && 'ContactsManager' in window) {
@@ -145,8 +154,19 @@ export function AddGuestModal({ isOpen, onClose, onSuccess, initialData }: AddGu
           </button>
         </div>
 
-        {/* Device Contact Picker Trigger */}
-        {!initialData && (
+        {/* Device Contact Picker Trigger (only when explicit consent is active) */}
+        {!hasContactConsent ? (
+          <div className="p-6">
+            <ContactConsentGate
+              compact
+              source="ADD_GUEST_MODAL"
+              reason={user?.consents?.contactConsentReason || 'MISSING'}
+              onCancel={onClose}
+            />
+          </div>
+        ) : (
+          <>
+            {!initialData && (
           <div className="px-6 pt-4">
             <button
               type="button"
@@ -240,6 +260,8 @@ export function AddGuestModal({ isOpen, onClose, onSuccess, initialData }: AddGu
             </Button>
           </div>
         </form>
+        </>
+        )}
       </div>
     </div>
   );

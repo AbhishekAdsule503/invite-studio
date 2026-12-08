@@ -3,6 +3,7 @@ import { normalizePhone, phoneRegex, normalizeEmail } from '@smart-invitation/sh
 import prisma from '../database/prisma.js';
 import { config } from '../config/env.js';
 import otpService from './otp.service.js';
+import * as consentService from './consent.service.js';
 
 export class AuthService {
   /**
@@ -136,6 +137,16 @@ export class AuthService {
         throw err;
       }
 
+      const consents = options.consents || {};
+      if (consents.privacyPolicyAccepted !== true || consents.termsAccepted !== true) {
+        const err = new Error(
+          'You must read and accept both the Privacy Policy and Terms & Conditions before creating an account.'
+        );
+        err.statusCode = 400;
+        err.code = 'REGISTRATION_CONSENT_REQUIRED';
+        throw err;
+      }
+
       if (linkMobile) {
         const normMob = normalizePhone(linkMobile);
         if (normMob && phoneRegex.test(normMob)) {
@@ -253,6 +264,16 @@ export class AuthService {
 
       // If not linked to an existing account, create a new user with verified email
       if (!user) {
+        const regConsents = clientInfo.consents || {};
+        if (regConsents.privacyPolicyAccepted !== true || regConsents.termsAccepted !== true) {
+          const err = new Error(
+            'Account creation requires accepting both the Privacy Policy and Terms & Conditions.'
+          );
+          err.statusCode = 400;
+          err.code = 'REGISTRATION_CONSENT_REQUIRED';
+          throw err;
+        }
+
         isNewUser = true;
 
         const formattedName =
@@ -284,6 +305,14 @@ export class AuthService {
               include: { plan: true }
             }
           }
+        });
+
+        await consentService.recordRegistrationConsents({
+          userId: user.id,
+          consents: regConsents,
+          ipAddress: clientInfo.ip || null,
+          userAgent: clientInfo.userAgent || null,
+          source: 'REGISTRATION_EMAIL_OTP'
         });
       }
     } else {
@@ -398,6 +427,8 @@ export class AuthService {
       new Date(ownerSub.expiresAt).getTime() > Date.now()
     );
 
+    const consentState = await consentService.getUserConsentState(user.id);
+
     const sanitizedUser = {
       id: user.id,
       mobile: user.mobile || null,
@@ -408,7 +439,8 @@ export class AuthService {
       subscription: user.subscription,
       hasActivePaidSubscription: hasDirectPaidSub || hasSharedPaidSub || user.role === 'SUPER_ADMIN',
       hasSharedWorkspaceAccess: hasSharedPaidSub,
-      isProfileComplete
+      isProfileComplete,
+      consents: consentState.summary
     };
 
     return {
@@ -801,11 +833,14 @@ export class AuthService {
       user.email && user.email.trim().length > 0
     );
 
+    const consentState = await consentService.getUserConsentState(user.id);
+
     return {
       ...user,
       hasActivePaidSubscription: hasDirectPaidSub || hasSharedPaidSub || user.role === 'SUPER_ADMIN',
       hasSharedWorkspaceAccess: hasSharedPaidSub,
-      isProfileComplete
+      isProfileComplete,
+      consents: consentState.summary
     };
   }
 
@@ -816,6 +851,7 @@ export class AuthService {
   async createTestSession(emailOrMobile, options = {}) {
     const isEmail = emailOrMobile && emailOrMobile.includes('@');
     let user;
+    let createdNewUser = false;
     if (isEmail) {
       const email = normalizeEmail(emailOrMobile);
       user = await prisma.user.findFirst({
@@ -823,6 +859,7 @@ export class AuthService {
         include: { subscription: { include: { plan: true } } }
       });
       if (!user) {
+        createdNewUser = true;
         let trialPlan = await prisma.subscriptionPlan.findFirst({
           where: { isActive: true, isLegacy: false },
           orderBy: { tier: 'desc' }
@@ -855,6 +892,7 @@ export class AuthService {
         include: { subscription: { include: { plan: true } } }
       });
       if (!user) {
+        createdNewUser = true;
         let trialPlan = await prisma.subscriptionPlan.findFirst({
           where: { isActive: true, isLegacy: false },
           orderBy: { tier: 'desc' }
@@ -881,6 +919,19 @@ export class AuthService {
           include: { subscription: { include: { plan: true } } }
         });
       }
+    }
+
+    if ((createdNewUser || options.forceSeedConsents) && !options.skipConsents) {
+      await consentService.recordRegistrationConsents({
+        userId: user.id,
+        consents: {
+          privacyPolicyAccepted: true,
+          termsAccepted: true,
+          contactConsentGranted: options.contactConsentGranted !== false,
+          promotionalConsentGranted: Boolean(options.promotionalConsentGranted)
+        },
+        source: 'TEST_SESSION'
+      });
     }
 
     const tokenPayload = {

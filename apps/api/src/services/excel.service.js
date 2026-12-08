@@ -1,6 +1,7 @@
 import ExcelJS from 'exceljs';
 import prisma from '../database/prisma.js';
 import subscriptionService from './subscription.service.js';
+import * as consentService from './consent.service.js';
 import { normalizePhone, phoneRegex } from '@smart-invitation/shared';
 
 export class ExcelService {
@@ -89,6 +90,7 @@ export class ExcelService {
    * @param {Buffer} fileBuffer
    */
   async parseAndPreviewImport(userId, fileBuffer) {
+    await consentService.requireContactConsent(userId);
     // Enforce bulk import entitlement
     await subscriptionService.enforceLimit(userId, 'IMPORT_CONTACTS', { count: 0 });
 
@@ -228,12 +230,23 @@ export class ExcelService {
    * @param {string} userId
    * @param {Array<{ fullName: string, whatsappNumber: string, email?: string, address?: string, relation?: string }>} rowsToImport
    */
-  async confirmImport(userId, rowsToImport) {
+  async confirmImport(userId, rowsToImport, options = {}) {
+    await consentService.requireContactConsent(userId);
+
     if (!Array.isArray(rowsToImport) || rowsToImport.length === 0) {
       const err = new Error('No valid guest records provided for import.');
       err.statusCode = 400;
       throw err;
     }
+
+    await consentService.requireHostGuestDeclaration({
+      userId,
+      hostDeclarationAccepted: options.hostDeclarationAccepted,
+      source: 'EXCEL_IMPORT_CONFIRM',
+      ipAddress: options.ipAddress || null,
+      userAgent: options.userAgent || null,
+      metadata: { rowCount: rowsToImport.length }
+    });
 
     // Enforce import entitlement and contact capacity
     await subscriptionService.enforceLimit(userId, 'IMPORT_CONTACTS', { count: rowsToImport.length });
@@ -283,6 +296,7 @@ export class ExcelService {
    * @returns {Promise<Buffer>}
    */
   async exportGuests(userId) {
+    await consentService.requireContactConsent(userId);
     // Enforce export entitlement (Personal, Family, Family Plus)
     await subscriptionService.enforceLimit(userId, 'EXPORT_CONTACTS');
 

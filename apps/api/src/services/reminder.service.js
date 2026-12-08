@@ -1,5 +1,6 @@
 import prisma from '../database/prisma.js';
 import subscriptionService from './subscription.service.js';
+import * as consentService from './consent.service.js';
 
 // Calendar dates for prominent Indian celebrations & festivals
 const INDIAN_FESTIVALS = [
@@ -33,6 +34,9 @@ export class ReminderService {
    * @param {{ daysAhead?: number }} options
    */
   async getUpcomingReminders(userId, options = {}) {
+    // 0. Enforce explicit contact consent before reading any guest contact birthdates/anniversaries/phones
+    await consentService.requireContactConsent(userId);
+
     // 1. Enforce subscription entitlement (including explicit reminder type if requested)
     const requestedType = options.type ? String(options.type).toUpperCase() : undefined;
     await subscriptionService.enforceLimit(userId, 'USE_REMINDERS', requestedType ? { reminderType: requestedType } : {});

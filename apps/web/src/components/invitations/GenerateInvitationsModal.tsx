@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import Image from 'next/image';
 import { X, Sparkles, Send, AlertCircle, Users, Languages, RotateCcw, Upload, Trash2, CheckCircle2 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
@@ -53,7 +54,7 @@ export function GenerateInvitationsModal({
     setLoading(true);
 
     eventService
-      .listEventGuests(activeEventId, { limit: 200 })
+      .listEventGuests(activeEventId, { limit: 500 })
       .then((guestRes) => {
         setEventGuests(guestRes.guests);
         // Default to selecting all guests
@@ -210,8 +211,14 @@ export function GenerateInvitationsModal({
 
             {cardOption === 'STUDIO' ? (
               <div className="p-4 rounded-xl bg-[#FAF6F0] border border-[#D8B66E]/40 flex items-start space-x-3">
-                <div className="w-8 h-8 rounded-full border border-[#D8B66E] bg-[#401526] text-[#D8B66E] flex items-center justify-center shrink-0 mt-0.5">
-                  <span className="font-serif italic text-sm">I</span>
+                <div className="w-10 h-10 rounded-xl border border-[#D8B66E] bg-[#380C19] flex items-center justify-center p-1 shrink-0 mt-0.5 shadow-xs">
+                  <Image
+                    src="/brand/logo.png"
+                    alt="A Social Toolkit Logo"
+                    width={32}
+                    height={21}
+                    className="object-contain"
+                  />
                 </div>
                 <div>
                   <p className="text-xs font-semibold text-[#401526]">

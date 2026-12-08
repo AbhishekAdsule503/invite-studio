@@ -10,6 +10,7 @@ import supportRoutes from '../modules/support/support.routes.js';
 import adminRoutes from '../modules/admin/admin.routes.js';
 import workspaceRoutes from '../modules/workspace/workspace.routes.js';
 import reminderRoutes from '../modules/reminders/reminder.routes.js';
+import consentRoutes from '../modules/consents/consent.routes.js';
 
 const router = Router();
 
@@ -33,6 +34,7 @@ router.use('/support', supportRoutes);
 router.use('/admin', adminRoutes);
 router.use('/workspace', workspaceRoutes);
 router.use('/reminders', reminderRoutes);
+router.use('/consents', consentRoutes);
 
 export default router;
 

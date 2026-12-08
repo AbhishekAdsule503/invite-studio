@@ -13,6 +13,7 @@ import {
   LogOut,
   User as UserIcon,
   ShieldAlert,
+  ShieldCheck,
   X
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -33,6 +34,7 @@ export function Sidebar({ onCloseMobile }: SidebarProps) {
     { href: '/events', label: 'Events', icon: Calendar },
     { href: '/invitations', label: 'Invitations', icon: Mail },
     { href: '/subscription', label: 'Subscription', icon: Crown },
+    { href: '/settings', label: 'Privacy & Settings', icon: ShieldCheck },
   ];
 
   return (

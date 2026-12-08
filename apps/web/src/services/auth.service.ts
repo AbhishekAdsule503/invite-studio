@@ -1,4 +1,5 @@
 import apiClient from '@/lib/api';
+import type { ConsentSummary } from './consent.service';
 
 export interface UserSubscription {
   id: string;
@@ -28,6 +29,7 @@ export interface User {
   hasActivePaidSubscription?: boolean;
   hasSharedWorkspaceAccess?: boolean;
   isProfileComplete?: boolean;
+  consents?: ConsentSummary;
 }
 
 export interface SendOtpResponse {
@@ -61,10 +63,18 @@ export interface SendOtpOptions {
   isRegistration?: boolean;
 }
 
+export interface RegistrationConsentsInput {
+  privacyPolicyAccepted: boolean;
+  termsAccepted: boolean;
+  contactConsentGranted: boolean;
+  promotionalConsentGranted: boolean;
+}
+
 export interface SendEmailOtpOptions {
   name?: string;
   isRegistration?: boolean;
   linkMobile?: string;
+  consents?: RegistrationConsentsInput;
 }
 
 export interface VerifyOtpOptions {
@@ -75,6 +85,7 @@ export interface VerifyOtpOptions {
 export interface VerifyEmailOtpOptions {
   name?: string;
   linkMobile?: string;
+  consents?: RegistrationConsentsInput;
 }
 
 export const authService = {
@@ -98,6 +109,7 @@ export const authService = {
       if (options.name) payload.name = options.name;
       if (options.isRegistration !== undefined) payload.isRegistration = options.isRegistration;
       if (options.linkMobile) payload.linkMobile = options.linkMobile;
+      if (options.consents) payload.consents = options.consents;
     }
     const res = await apiClient.post<SendEmailOtpResponse>('/auth/send-email-otp', payload);
     return res.data;
@@ -121,6 +133,7 @@ export const authService = {
     if (options) {
       if (options.name) payload.name = options.name;
       if (options.linkMobile) payload.linkMobile = options.linkMobile;
+      if (options.consents) payload.consents = options.consents;
     }
     const res = await apiClient.post<VerifyOtpResponse>('/auth/verify-email-otp', payload);
     return res.data;

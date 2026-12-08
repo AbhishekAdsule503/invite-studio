@@ -1,5 +1,6 @@
 import prisma from '../database/prisma.js';
 import subscriptionService from './subscription.service.js';
+import * as consentService from './consent.service.js';
 import {
   calculateEffectiveDeadline,
   validateEventDeadline,
@@ -92,9 +93,6 @@ export class EventService {
    * Create a new celebration event with validated deadline (tenant isolated)
    */
   async createEvent(userId, data) {
-    // Enforce subscription event limits and active status
-    await subscriptionService.enforceLimit(userId, 'CREATE_EVENT');
-
     const deadlineCheck = validateEventDeadline(
       data.eventDate,
       data.rsvpDeadlineType,
@@ -108,22 +106,29 @@ export class EventService {
       throw err;
     }
 
-    const event = await prisma.event.create({
-      data: {
-        userId,
-        name: data.name.trim(),
-        eventType: data.eventType,
-        eventDate: new Date(data.eventDate),
-        eventTime: data.eventTime ? data.eventTime.trim() : null,
-        venue: data.venue.trim(),
-        description: data.description ? data.description.trim() : null,
-        coverImageUrl: data.coverImageUrl || null,
-        rsvpDeadlineType: data.rsvpDeadlineType || 'DAYS_BEFORE',
-        rsvpDeadlineDate: data.rsvpDeadlineDate ? new Date(data.rsvpDeadlineDate) : null,
-        rsvpDeadlineDaysBefore:
-          data.rsvpDeadlineDaysBefore !== undefined ? parseInt(data.rsvpDeadlineDaysBefore, 10) : 2
-      }
-    });
+    const event = await prisma.$transaction(async (tx) => {
+      // Serialize concurrent campaign creations per user so monthly campaign quotas cannot race
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`campaign_${userId}`}))`;
+
+      await subscriptionService.enforceLimit(userId, 'CREATE_EVENT', { tx });
+
+      return tx.event.create({
+        data: {
+          userId,
+          name: data.name.trim(),
+          eventType: data.eventType,
+          eventDate: new Date(data.eventDate),
+          eventTime: data.eventTime ? data.eventTime.trim() : null,
+          venue: data.venue.trim(),
+          description: data.description ? data.description.trim() : null,
+          coverImageUrl: data.coverImageUrl || null,
+          rsvpDeadlineType: data.rsvpDeadlineType || 'DAYS_BEFORE',
+          rsvpDeadlineDate: data.rsvpDeadlineDate ? new Date(data.rsvpDeadlineDate) : null,
+          rsvpDeadlineDaysBefore:
+            data.rsvpDeadlineDaysBefore !== undefined ? parseInt(data.rsvpDeadlineDaysBefore, 10) : 2
+        }
+      });
+    }, { maxWait: 10000, timeout: 20000 });
 
     return {
       ...event,
@@ -225,6 +230,7 @@ export class EventService {
    * List all guests assigned to an event
    */
   async listEventGuests(userId, eventId, { search = '', page = 1, limit = 50 } = {}) {
+    await consentService.requireContactConsent(userId);
     // Verify event ownership
     const event = await prisma.event.findFirst({
       where: { id: eventId, userId }
@@ -237,7 +243,7 @@ export class EventService {
     }
 
     const pageNum = Math.max(1, parseInt(page, 10) || 1);
-    const limitNum = Math.min(200, Math.max(1, parseInt(limit, 10) || 50));
+    const limitNum = Math.min(500, Math.max(1, parseInt(limit, 10) || 50));
     const skip = (pageNum - 1) * limitNum;
 
     const where = {
@@ -288,6 +294,7 @@ export class EventService {
    * Assign existing permanent guests to an event (Option 1)
    */
   async addExistingGuestsToEvent(userId, eventId, guestIds) {
+    await consentService.requireContactConsent(userId);
     await subscriptionService.enforceLimit(userId, 'REQUIRE_ACTIVE');
 
     const event = await prisma.event.findFirst({
@@ -314,62 +321,65 @@ export class EventService {
       throw err;
     }
 
-    // Check which guests are already assigned to this event
-    const alreadyAssigned = await prisma.eventGuest.findMany({
-      where: {
+    // Atomically lock event guest assignments so concurrent bulk adds cannot exceed the 500-guest cap
+    const result = await prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`event_guests_${eventId}`}))`;
+
+      const alreadyAssigned = await tx.eventGuest.findMany({
+        where: {
+          eventId,
+          guestId: { in: guests.map((g) => g.id) }
+        },
+        select: { guestId: true }
+      });
+
+      const assignedSet = new Set(alreadyAssigned.map((a) => a.guestId));
+      const unassignedGuests = guests.filter((g) => !assignedSet.has(g.id));
+
+      if (unassignedGuests.length === 0) {
+        return {
+          success: true,
+          addedCount: 0,
+          skippedCount: guests.length,
+          message: 'All selected guests are already assigned to this event.'
+        };
+      }
+
+      // Enforce uniform 500-guest per event limit inside the transaction
+      await subscriptionService.enforceLimit(userId, 'ADD_EVENT_GUEST', {
         eventId,
-        guestId: { in: guests.map((g) => g.id) }
-      },
-      select: { guestId: true }
-    });
+        count: unassignedGuests.length,
+        tx
+      });
 
-    const assignedSet = new Set(alreadyAssigned.map((a) => a.guestId));
-    const unassignedGuests = guests.filter((g) => !assignedSet.has(g.id));
+      await tx.eventGuest.createMany({
+        data: unassignedGuests.map((guest) => ({
+          eventId,
+          guestId: guest.id,
+          name: guest.fullName,
+          whatsappNumber: guest.whatsappNumber,
+          email: guest.email,
+          address: guest.address,
+          relation: guest.relation
+        }))
+      });
 
-    if (unassignedGuests.length === 0) {
       return {
         success: true,
-        addedCount: 0,
-        skippedCount: guests.length,
-        message: 'All selected guests are already assigned to this event.'
+        addedCount: unassignedGuests.length,
+        skippedCount: alreadyAssigned.length,
+        message: `Added ${unassignedGuests.length} guest(s) to ${event.name}. ${alreadyAssigned.length > 0 ? `(${alreadyAssigned.length} already assigned)` : ''}`
       };
-    }
+    }, { maxWait: 10000, timeout: 25000 });
 
-    // Enforce guest limit per event
-    await subscriptionService.enforceLimit(userId, 'ADD_EVENT_GUEST', {
-      eventId,
-      count: unassignedGuests.length
-    });
-
-    // In a transaction, create EventGuest records for all unassigned guests
-    await prisma.$transaction(
-      unassignedGuests.map((guest) =>
-        prisma.eventGuest.create({
-          data: {
-            eventId,
-            guestId: guest.id,
-            name: guest.fullName,
-            whatsappNumber: guest.whatsappNumber,
-            email: guest.email,
-            address: guest.address,
-            relation: guest.relation
-          }
-        })
-      )
-    );
-
-    return {
-      success: true,
-      addedCount: unassignedGuests.length,
-      skippedCount: alreadyAssigned.length,
-      message: `Added ${unassignedGuests.length} guest(s) to ${event.name}. ${alreadyAssigned.length > 0 ? `(${alreadyAssigned.length} already assigned)` : ''}`
-    };
+    return result;
   }
 
   /**
    * Add a new guest directly to an event (Option 2: Save to My Guests OR Event Only)
    */
   async addNewGuestToEvent(userId, eventId, data) {
+    await consentService.requireContactConsent(userId);
     const event = await prisma.event.findFirst({
       where: { id: eventId, userId }
     });
@@ -387,63 +397,65 @@ export class EventService {
       throw err;
     }
 
-    let permanentGuestId = null;
+    const eventGuest = await prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`event_guests_${eventId}`}))`;
 
-    // Enforce guest limit per event
-    await subscriptionService.enforceLimit(userId, 'ADD_EVENT_GUEST', { eventId, count: 1 });
+      let permanentGuestId = null;
 
-    if (data.saveToMyGuests) {
-      // Enforce permanent guest limit on My Guests
-      await subscriptionService.enforceLimit(userId, 'ADD_PERMANENT_GUEST', { count: 1 });
-      // Find or create in permanent My Guests
-      let existingPermanent = await prisma.guest.findFirst({
-        where: { userId, whatsappNumber: normalizedPhone }
+      // Enforce guest limit per event inside transaction
+      await subscriptionService.enforceLimit(userId, 'ADD_EVENT_GUEST', { eventId, count: 1, tx });
+
+      if (data.saveToMyGuests) {
+        let existingPermanent = await tx.guest.findFirst({
+          where: { userId, whatsappNumber: normalizedPhone }
+        });
+
+        if (!existingPermanent) {
+          await subscriptionService.enforceLimit(userId, 'ADD_PERMANENT_GUEST', { count: 1, tx });
+          existingPermanent = await tx.guest.create({
+            data: {
+              userId,
+              fullName: data.name.trim(),
+              whatsappNumber: normalizedPhone,
+              email: data.email ? data.email.trim().toLowerCase() : null,
+              address: data.address ? data.address.trim() : null,
+              relation: data.relation ? data.relation.trim() : null,
+              isPermanent: true
+            }
+          });
+        }
+        permanentGuestId = existingPermanent.id;
+      }
+
+      // Check if guest is already in this event
+      const duplicateInEvent = await tx.eventGuest.findFirst({
+        where: {
+          eventId,
+          OR: [
+            ...(permanentGuestId ? [{ guestId: permanentGuestId }] : []),
+            { whatsappNumber: normalizedPhone }
+          ]
+        }
       });
 
-      if (!existingPermanent) {
-        existingPermanent = await prisma.guest.create({
-          data: {
-            userId,
-            fullName: data.name.trim(),
-            whatsappNumber: normalizedPhone,
-            email: data.email ? data.email.trim().toLowerCase() : null,
-            address: data.address ? data.address.trim() : null,
-            relation: data.relation ? data.relation.trim() : null,
-            isPermanent: true
-          }
-        });
+      if (duplicateInEvent) {
+        const err = new Error(`Guest with WhatsApp number ${normalizedPhone} is already on the guest list for this event.`);
+        err.statusCode = 409;
+        throw err;
       }
-      permanentGuestId = existingPermanent.id;
-    }
 
-    // Check if guest is already in this event
-    const duplicateInEvent = await prisma.eventGuest.findFirst({
-      where: {
-        eventId,
-        OR: [
-          ...(permanentGuestId ? [{ guestId: permanentGuestId }] : []),
-          { whatsappNumber: normalizedPhone }
-        ]
-      }
-    });
-
-    if (duplicateInEvent) {
-      const err = new Error(`Guest with WhatsApp number ${normalizedPhone} is already on the guest list for this event.`);
-      err.statusCode = 409;
-      throw err;
-    }
-
-    const eventGuest = await prisma.eventGuest.create({
-      data: {
-        eventId,
-        guestId: permanentGuestId,
-        name: data.name.trim(),
-        whatsappNumber: normalizedPhone,
-        email: data.email ? data.email.trim().toLowerCase() : null,
-        address: data.address ? data.address.trim() : null,
-        relation: data.relation ? data.relation.trim() : null
-      }
-    });
+      return tx.eventGuest.create({
+        data: {
+          eventId,
+          guestId: permanentGuestId,
+          name: data.name.trim(),
+          whatsappNumber: normalizedPhone,
+          email: data.email ? data.email.trim().toLowerCase() : null,
+          address: data.address ? data.address.trim() : null,
+          relation: data.relation ? data.relation.trim() : null
+        }
+      });
+    }, { maxWait: 10000, timeout: 20000 });
 
     return {
       success: true,
@@ -458,6 +470,7 @@ export class EventService {
    * Remove a guest from an event (Does NOT delete permanent guest!)
    */
   async removeGuestFromEvent(userId, eventId, eventGuestId) {
+    await consentService.requireContactConsent(userId);
     await subscriptionService.enforceLimit(userId, 'REQUIRE_ACTIVE');
 
     const event = await prisma.event.findFirst({

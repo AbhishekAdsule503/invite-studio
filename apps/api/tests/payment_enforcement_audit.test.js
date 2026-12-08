@@ -88,7 +88,12 @@ test('Production Subscription & Payment Enforcement Audit Suite', async (t) => {
     otpService.verifyEmailOtp = async () => true;
     try {
       const authRes = await authService.verifyEmailOtpAndLogin(email, '12345', {
-        name: `${prefix} Host`
+        name: `${prefix} Host`,
+        consents: {
+          privacyPolicyAccepted: true,
+          termsAccepted: true,
+          contactConsentGranted: true
+        }
       });
       createdUserIds.push(authRes.user.id);
       return authRes;

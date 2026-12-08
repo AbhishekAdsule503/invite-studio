@@ -13,9 +13,17 @@ export interface SubscriptionPlan {
   maxGuestsPerEvent: number;
   maxPermanentGuests: number;
   maxContacts?: number;
+  maxContactsMonthly?: number;
+  maxContactsYearly?: number;
   maxCampaignsPerMonth?: number;
+  maxCampaignsPerMonthMonthly?: number;
+  maxCampaignsPerMonthYearly?: number;
   maxAutomatedWhatsApp?: number;
   maxWorkspaceMembers?: number;
+  razorpayMonthlyPlanId?: string | null;
+  razorpayYearlyPlanId?: string | null;
+  monthlyPlanConfigured?: boolean;
+  yearlyPlanConfigured?: boolean;
   canExportContacts?: boolean;
   canImportContacts?: boolean;
   hasReminders?: boolean;

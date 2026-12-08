@@ -110,8 +110,18 @@ export async function previewImport(req, res, next) {
 
 export async function confirmImport(req, res, next) {
   try {
-    const { rows } = req.body;
-    const result = await excelService.confirmImport(req.tenantId || req.user.id, rows);
+    const { rows, hostDeclarationAccepted } = req.body;
+    const forwarded = req.headers['x-forwarded-for'];
+    const ipAddress =
+      (typeof forwarded === 'string' ? forwarded.split(',')[0].trim() : null) ||
+      req.ip ||
+      req.socket?.remoteAddress ||
+      null;
+    const result = await excelService.confirmImport(req.tenantId || req.user.id, rows, {
+      hostDeclarationAccepted,
+      ipAddress,
+      userAgent: req.headers['user-agent'] || null
+    });
     return res.status(200).json(result);
   } catch (error) {
     next(error);

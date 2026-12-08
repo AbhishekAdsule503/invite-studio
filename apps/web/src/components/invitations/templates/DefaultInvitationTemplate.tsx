@@ -34,8 +34,8 @@ export function DefaultInvitationTemplate({
   const currentAttendees = attendeeCount && attendeeCount > 0
     ? attendeeCount
     : companionCount > 0
-    ? companionCount + 1
-    : 1;
+      ? companionCount + 1
+      : 1;
   const formattedDate = new Date(invitation.eventDate).toLocaleDateString('en-US', {
     weekday: 'long',
     year: 'numeric',
@@ -239,7 +239,10 @@ export function DefaultInvitationTemplate({
               Private RSVP Guarantee
             </p>
             <p>
-              Your individual response is never displayed publicly or to other guests. Only aggregate counts are visible to the host.
+              Your RSVP details (response status, guest count, and optional notes) are collected solely on behalf of the event host to coordinate attendance and are never displayed to other guests or used for promotional marketing.{' '}
+              <a href="/privacy" className="underline text-brand-700 hover:text-brand-800">
+                Privacy Policy
+              </a>
             </p>
           </div>
         </div>
