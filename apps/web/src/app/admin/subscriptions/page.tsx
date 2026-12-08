@@ -205,25 +205,27 @@ export default function AdminSubscriptionsPage() {
 
             <div className="flex items-center space-x-3 text-xs">
               <select
+                aria-label="Filter by subscription status"
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="rounded-xl bg-charcoal-900 border border-charcoal-800 px-3 py-2 text-charcoal-300 focus:outline-hidden focus:border-brand-500 text-xs"
+                className="rounded-xl bg-charcoal-900 border border-charcoal-800 px-3 py-2 text-charcoal-200 focus:outline-hidden focus:border-brand-500 text-xs cursor-pointer [color-scheme:dark]"
               >
-                <option value="">All Statuses</option>
-                <option value="ACTIVE">Active</option>
-                <option value="TRIAL">Trial</option>
-                <option value="EXPIRED">Expired</option>
-                <option value="CANCELLED">Cancelled</option>
+                <option value="" className="bg-charcoal-900 text-charcoal-100">All Statuses</option>
+                <option value="ACTIVE" className="bg-charcoal-900 text-charcoal-100">Active</option>
+                <option value="TRIAL" className="bg-charcoal-900 text-charcoal-100">Trial</option>
+                <option value="EXPIRED" className="bg-charcoal-900 text-charcoal-100">Expired</option>
+                <option value="CANCELLED" className="bg-charcoal-900 text-charcoal-100">Cancelled</option>
               </select>
 
               <select
+                aria-label="Filter by subscription plan"
                 value={planFilter}
                 onChange={(e) => setPlanFilter(e.target.value)}
-                className="rounded-xl bg-charcoal-900 border border-charcoal-800 px-3 py-2 text-charcoal-300 focus:outline-hidden focus:border-brand-500 text-xs"
+                className="rounded-xl bg-charcoal-900 border border-charcoal-800 px-3 py-2 text-charcoal-200 focus:outline-hidden focus:border-brand-500 text-xs cursor-pointer [color-scheme:dark]"
               >
-                <option value="">All Plans</option>
+                <option value="" className="bg-charcoal-900 text-charcoal-100">All Plans</option>
                 {plans.map((p) => (
-                  <option key={p.id} value={p.id}>
+                  <option key={p.id} value={p.id} className="bg-charcoal-900 text-charcoal-100">
                     {p.name} ({p.code})
                   </option>
                 ))}

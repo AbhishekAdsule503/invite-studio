@@ -147,23 +147,25 @@ export default function AdminUsersPage() {
 
         <div className="flex items-center space-x-3 text-xs">
           <select
+            aria-label="Filter by role"
             value={roleFilter}
             onChange={(e) => setRoleFilter(e.target.value)}
-            className="rounded-xl bg-charcoal-900 border border-charcoal-800 px-3 py-2 text-charcoal-300 focus:outline-hidden focus:border-brand-500 text-xs"
+            className="rounded-xl bg-charcoal-900 border border-charcoal-800 px-3 py-2 text-charcoal-200 focus:outline-hidden focus:border-brand-500 text-xs cursor-pointer [color-scheme:dark]"
           >
-            <option value="">All Roles</option>
-            <option value="HOST">Host</option>
-            <option value="SUPER_ADMIN">Super Admin</option>
+            <option value="" className="bg-charcoal-900 text-charcoal-100">All Roles</option>
+            <option value="HOST" className="bg-charcoal-900 text-charcoal-100">Host</option>
+            <option value="SUPER_ADMIN" className="bg-charcoal-900 text-charcoal-100">Super Admin</option>
           </select>
 
           <select
+            aria-label="Filter by account status"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="rounded-xl bg-charcoal-900 border border-charcoal-800 px-3 py-2 text-charcoal-300 focus:outline-hidden focus:border-brand-500 text-xs"
+            className="rounded-xl bg-charcoal-900 border border-charcoal-800 px-3 py-2 text-charcoal-200 focus:outline-hidden focus:border-brand-500 text-xs cursor-pointer [color-scheme:dark]"
           >
-            <option value="">All Statuses</option>
-            <option value="true">Active Only</option>
-            <option value="false">Suspended Only</option>
+            <option value="" className="bg-charcoal-900 text-charcoal-100">All Statuses</option>
+            <option value="true" className="bg-charcoal-900 text-charcoal-100">Active Only</option>
+            <option value="false" className="bg-charcoal-900 text-charcoal-100">Suspended Only</option>
           </select>
         </div>
       </div>

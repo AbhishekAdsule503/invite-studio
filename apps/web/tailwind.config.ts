@@ -32,12 +32,17 @@ const config: Config = {
           border: '#E9DED1', // Border (#E9DED1)
         },
         charcoal: {
+          950: '#1D1217',
           900: '#34232B', // Dark Text (#34232B)
           800: '#44323A',
           700: '#57464E',
           600: '#6E5E65',
           500: '#887A78', // Muted Text (#887A78)
           400: '#A69A98',
+          300: '#CFC6C4',
+          200: '#E5DFDD',
+          100: '#F2EEEC',
+          50: '#F9F7F6',
         },
         // Direct Semantic Theme Palette
         burgundy: '#401526',

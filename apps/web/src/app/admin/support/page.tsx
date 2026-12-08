@@ -119,39 +119,42 @@ export default function AdminSupportPage() {
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-3 text-xs">
         <select
+          aria-label="Filter by ticket status"
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="rounded-xl bg-charcoal-900 border border-charcoal-800 px-3 py-2 text-charcoal-300 focus:outline-hidden focus:border-brand-500 text-xs"
+          className="rounded-xl bg-charcoal-900 border border-charcoal-800 px-3 py-2 text-charcoal-200 focus:outline-hidden focus:border-brand-500 text-xs cursor-pointer [color-scheme:dark]"
         >
-          <option value="">All Statuses</option>
-          <option value="OPEN">Open</option>
-          <option value="IN_PROGRESS">In Progress</option>
-          <option value="RESOLVED">Resolved</option>
-          <option value="CLOSED">Closed</option>
+          <option value="" className="bg-charcoal-900 text-charcoal-100">All Statuses</option>
+          <option value="OPEN" className="bg-charcoal-900 text-charcoal-100">Open</option>
+          <option value="IN_PROGRESS" className="bg-charcoal-900 text-charcoal-100">In Progress</option>
+          <option value="RESOLVED" className="bg-charcoal-900 text-charcoal-100">Resolved</option>
+          <option value="CLOSED" className="bg-charcoal-900 text-charcoal-100">Closed</option>
         </select>
 
         <select
+          aria-label="Filter by priority"
           value={priorityFilter}
           onChange={(e) => setPriorityFilter(e.target.value)}
-          className="rounded-xl bg-charcoal-900 border border-charcoal-800 px-3 py-2 text-charcoal-300 focus:outline-hidden focus:border-brand-500 text-xs"
+          className="rounded-xl bg-charcoal-900 border border-charcoal-800 px-3 py-2 text-charcoal-200 focus:outline-hidden focus:border-brand-500 text-xs cursor-pointer [color-scheme:dark]"
         >
-          <option value="">All Priorities</option>
-          <option value="LOW">Low</option>
-          <option value="MEDIUM">Medium</option>
-          <option value="HIGH">High</option>
-          <option value="URGENT">Urgent</option>
+          <option value="" className="bg-charcoal-900 text-charcoal-100">All Priorities</option>
+          <option value="LOW" className="bg-charcoal-900 text-charcoal-100">Low</option>
+          <option value="MEDIUM" className="bg-charcoal-900 text-charcoal-100">Medium</option>
+          <option value="HIGH" className="bg-charcoal-900 text-charcoal-100">High</option>
+          <option value="URGENT" className="bg-charcoal-900 text-charcoal-100">Urgent</option>
         </select>
 
         <select
+          aria-label="Filter by category"
           value={categoryFilter}
           onChange={(e) => setCategoryFilter(e.target.value)}
-          className="rounded-xl bg-charcoal-900 border border-charcoal-800 px-3 py-2 text-charcoal-300 focus:outline-hidden focus:border-brand-500 text-xs"
+          className="rounded-xl bg-charcoal-900 border border-charcoal-800 px-3 py-2 text-charcoal-200 focus:outline-hidden focus:border-brand-500 text-xs cursor-pointer [color-scheme:dark]"
         >
-          <option value="">All Categories</option>
-          <option value="BILLING">Billing &amp; Payments</option>
-          <option value="TECHNICAL">Technical Issue</option>
-          <option value="FEATURE">Feature Request</option>
-          <option value="GENERAL">General Inquiry</option>
+          <option value="" className="bg-charcoal-900 text-charcoal-100">All Categories</option>
+          <option value="BILLING" className="bg-charcoal-900 text-charcoal-100">Billing &amp; Payments</option>
+          <option value="TECHNICAL" className="bg-charcoal-900 text-charcoal-100">Technical Issue</option>
+          <option value="FEATURE" className="bg-charcoal-900 text-charcoal-100">Feature Request</option>
+          <option value="GENERAL" className="bg-charcoal-900 text-charcoal-100">General Inquiry</option>
         </select>
       </div>
 
