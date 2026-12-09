@@ -42,6 +42,7 @@ export interface AdminDashboardMetrics {
 }
 
 export interface SubscriptionDistributionItem {
+  planId?: string;
   planName: string;
   planCode: string;
   tier?: number;
@@ -56,14 +57,18 @@ export interface AdminDashboardData {
   recentPayments: AdminPaymentTransactionItem[];
   recentUsers: Array<{
     id: string;
-    mobile: string;
+    mobile?: string | null;
     name?: string | null;
+    email?: string | null;
     role: string;
+    isActive?: boolean;
     createdAt: string;
     subscription?: {
       status: string;
+      expiresAt?: string;
+      billingCycle?: string | null;
       plan: { name: string; code: string };
-    };
+    } | null;
   }>;
   gatewayStatus: {
     provider: string;
@@ -76,28 +81,69 @@ export interface AdminDashboardData {
 
 export interface AdminUserListItem {
   id: string;
-  mobile: string;
+  mobile?: string | null;
   name?: string | null;
   email?: string | null;
+  emailVerifiedAt?: string | null;
   role: 'HOST' | 'SUPER_ADMIN';
   isActive: boolean;
+  isProfileComplete?: boolean;
+  lastActivityAt?: string;
+  effectiveSubscriptionStatus?: string;
   createdAt: string;
+  updatedAt?: string;
   _count: {
     events: number;
     guests: number;
+    customTemplates?: number;
+    supportTickets?: number;
+    paymentTransactions?: number;
+    subscriptionHistory?: number;
   };
   subscription?: {
     id: string;
     status: string;
+    billingCycle?: string | null;
     startsAt: string;
     expiresAt: string;
+    currentPeriodStartsAt?: string | null;
+    currentPeriodEndsAt?: string | null;
+    autoRenew?: boolean;
+    razorpaySubscriptionId?: string | null;
+    paymentId?: string | null;
     plan: {
       id: string;
       name: string;
       code: string;
+      priceMonthly?: number | null;
       priceYearly: number;
+      isActive?: boolean;
+      isLegacy?: boolean;
     };
+  } | null;
+}
+
+export interface AdminPagination {
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
+export interface AdminUserOverview extends AdminUserListItem {
+  lastAuditAction?: string | null;
+  effectiveSubscription?: any;
+  stats?: {
+    savedContacts: number;
+    events: number;
+    invitations: number;
+    rsvpResponses: number;
+    rsvpAccepted: number;
+    rsvpRejected: number;
+    declaredAttendees: number;
   };
+  subscriptionHistory: any[];
+  paymentTransactions: AdminPaymentTransactionItem[];
 }
 
 export interface AdminSystemTemplate {
@@ -129,23 +175,89 @@ export const adminService = {
     search?: string;
     role?: string;
     status?: boolean | string;
+    plan?: string;
+    subStatus?: string;
+    dateFrom?: string;
+    dateTo?: string;
+    sort?: 'newest' | 'oldest';
     page?: number;
     limit?: number;
   } = {}): Promise<{
     users: AdminUserListItem[];
-    pagination: { total: number; page: number; limit: number; totalPages: number };
+    pagination: AdminPagination;
   }> {
     const res = await apiClient.get('/admin/users', { params });
     return res.data;
   },
 
   async getUserDetails(id: string): Promise<{
-    user: AdminUserListItem & {
-      subscriptionHistory: any[];
-      paymentTransactions: AdminPaymentTransactionItem[];
-    };
+    user: AdminUserOverview;
   }> {
     const res = await apiClient.get(`/admin/users/${id}`);
+    return res.data;
+  },
+
+  async getUserContacts(
+    id: string,
+    params: { search?: string; relation?: string; category?: string; page?: number; limit?: number } = {}
+  ): Promise<{ contacts: any[]; filters: { relations: string[]; categories: string[] }; pagination: AdminPagination }> {
+    const res = await apiClient.get(`/admin/users/${id}/contacts`, { params });
+    return res.data;
+  },
+
+  async getUserEvents(
+    id: string,
+    params: { search?: string; page?: number; limit?: number } = {}
+  ): Promise<{ events: any[]; pagination: AdminPagination }> {
+    const res = await apiClient.get(`/admin/users/${id}/events`, { params });
+    return res.data;
+  },
+
+  async getEventGuests(
+    eventId: string,
+    params: { search?: string; rsvpStatus?: string; whatsappStatus?: string; page?: number; limit?: number } = {}
+  ): Promise<{ event: any; summary: any; guests: any[]; pagination: AdminPagination }> {
+    const res = await apiClient.get(`/admin/events/${eventId}/guests`, { params });
+    return res.data;
+  },
+
+  async getUserInvitations(
+    id: string,
+    params: { search?: string; eventId?: string; whatsappStatus?: string; rsvpStatus?: string; page?: number; limit?: number } = {}
+  ): Promise<{ invitations: any[]; pagination: AdminPagination }> {
+    const res = await apiClient.get(`/admin/users/${id}/invitations`, { params });
+    return res.data;
+  },
+
+  async getUserRsvps(
+    id: string,
+    params: { eventId?: string; page?: number; limit?: number } = {}
+  ): Promise<{ totals: any; eventBreakdown: any[]; responses: any[]; pagination: AdminPagination }> {
+    const res = await apiClient.get(`/admin/users/${id}/rsvps`, { params });
+    return res.data;
+  },
+
+  async getUserSubscriptions(
+    id: string,
+    params: { page?: number; limit?: number } = {}
+  ): Promise<{ currentSubscription: any | null; history: any[]; pagination: AdminPagination }> {
+    const res = await apiClient.get(`/admin/users/${id}/subscriptions`, { params });
+    return res.data;
+  },
+
+  async getUserPayments(
+    id: string,
+    params: { page?: number; limit?: number } = {}
+  ): Promise<{ payments: AdminPaymentTransactionItem[]; pagination: AdminPagination }> {
+    const res = await apiClient.get(`/admin/users/${id}/payments`, { params });
+    return res.data;
+  },
+
+  async getUserActivity(
+    id: string,
+    params: { page?: number; limit?: number } = {}
+  ): Promise<{ items: any[]; pagination: AdminPagination }> {
+    const res = await apiClient.get(`/admin/users/${id}/activity`, { params });
     return res.data;
   },
 
@@ -184,11 +296,14 @@ export const adminService = {
     search?: string;
     status?: string;
     planId?: string;
+    planCode?: string;
+    billingCycle?: string;
+    paymentStatus?: string;
     page?: number;
     limit?: number;
   } = {}): Promise<{
     subscriptions: any[];
-    pagination: { total: number; page: number; limit: number; totalPages: number };
+    pagination: AdminPagination;
   }> {
     const res = await apiClient.get('/admin/subscriptions', { params });
     return res.data;
@@ -202,9 +317,16 @@ export const adminService = {
     return res.data.subscription;
   },
 
-  async listPayments(params: { page?: number; limit?: number; status?: string } = {}): Promise<{
+  async listPayments(params: {
+    page?: number;
+    limit?: number;
+    status?: string;
+    search?: string;
+    planCode?: string;
+    billingCycle?: string;
+  } = {}): Promise<{
     payments: AdminPaymentTransactionItem[];
-    pagination: { total: number; page: number; limit: number; totalPages: number };
+    pagination: AdminPagination;
   }> {
     const res = await apiClient.get('/admin/payments', { params });
     return res.data;

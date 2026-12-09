@@ -701,24 +701,62 @@ export class PaymentService {
   }
 
   /**
-   * Retrieves all verified payment transactions for admin review
+   * Retrieves all payment transactions for admin review (omits raw signatures)
    */
-  async getAllPaymentsAdmin({ page = 1, limit = 20, status } = {}) {
-    const skip = (Math.max(1, page) - 1) * limit;
-    const where = status ? { status } : {};
+  async getAllPaymentsAdmin({ page = 1, limit = 20, status, search = '', planCode, billingCycle } = {}) {
+    const pageNum = Math.max(1, parseInt(page, 10) || 1);
+    const limitNum = Math.min(100, Math.max(1, parseInt(limit, 10) || 20));
+    const skip = (pageNum - 1) * limitNum;
+    const cleanSearch = typeof search === 'string' ? search.trim() : '';
+
+    const where = {
+      ...(status ? { status } : {}),
+      ...(planCode ? { plan: { code: planCode.toUpperCase() } } : {}),
+      ...(billingCycle ? { billingCycle: billingCycle.toUpperCase() } : {}),
+      ...(cleanSearch
+        ? {
+            OR: [
+              { orderId: { contains: cleanSearch, mode: 'insensitive' } },
+              { paymentId: { contains: cleanSearch, mode: 'insensitive' } },
+              {
+                user: {
+                  OR: [
+                    { name: { contains: cleanSearch, mode: 'insensitive' } },
+                    { email: { contains: cleanSearch, mode: 'insensitive' } },
+                    { mobile: { contains: cleanSearch } }
+                  ]
+                }
+              }
+            ]
+          }
+        : {})
+    };
 
     const [total, payments] = await Promise.all([
       prisma.paymentTransaction.count({ where }),
       prisma.paymentTransaction.findMany({
         where,
         skip,
-        take: limit,
-        include: {
+        take: limitNum,
+        select: {
+          id: true,
+          userId: true,
+          planId: true,
+          amount: true,
+          currency: true,
+          orderId: true,
+          paymentId: true,
+          status: true,
+          paymentProvider: true,
+          billingCycle: true,
+          createdAt: true,
+          updatedAt: true,
           plan: {
             select: {
               id: true,
               name: true,
               code: true,
+              priceMonthly: true,
               priceYearly: true,
               currency: true
             }
@@ -740,9 +778,9 @@ export class PaymentService {
       payments,
       pagination: {
         total,
-        page,
-        limit,
-        totalPages: Math.ceil(total / limit)
+        page: pageNum,
+        limit: limitNum,
+        totalPages: Math.ceil(total / limitNum) || 1
       }
     };
   }

@@ -2,6 +2,7 @@ import prisma from '../../database/prisma.js';
 import subscriptionService from '../../services/subscription.service.js';
 import paymentService from '../../services/payments/payment.service.js';
 import razorpayProvider from '../../services/payments/razorpayProvider.js';
+import adminMonitoringService, { buildActivePaidSubscriptionWhere } from '../../services/admin.monitoring.service.js';
 
 // ==========================================
 // 1. DASHBOARD ANALYTICS (AGGREGATE ONLY)
@@ -11,6 +12,7 @@ export async function getDashboardStats(_req, res, next) {
   try {
     const now = new Date();
     const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+    const activeValidWhere = buildActivePaidSubscriptionWhere(now);
 
     const [
       totalUsers,
@@ -26,9 +28,11 @@ export async function getDashboardStats(_req, res, next) {
       totalInactivePlansCount
     ] = await Promise.all([
       prisma.user.count(),
-      prisma.userSubscription.count({ where: { status: 'ACTIVE' } }),
-      prisma.userSubscription.count({ where: { status: 'TRIAL' } }),
-      prisma.userSubscription.count({ where: { status: 'EXPIRED' } }),
+      prisma.userSubscription.count({ where: activeValidWhere }),
+      prisma.userSubscription.count({ where: { status: 'TRIAL', expiresAt: { gte: now } } }),
+      prisma.userSubscription.count({
+        where: { OR: [{ status: 'EXPIRED' }, { status: 'ACTIVE', expiresAt: { lt: now } }] }
+      }),
       prisma.userSubscription.count({ where: { status: 'CANCELLED' } }),
       prisma.paymentTransaction.aggregate({
         _sum: { amount: true },
@@ -37,31 +41,32 @@ export async function getDashboardStats(_req, res, next) {
       }),
       prisma.user.count({ where: { createdAt: { gte: thirtyDaysAgo } } }),
       prisma.subscriptionHistory.count({
-        where: { reason: { in: ['RENEWAL', 'RAZORPAY_PAYMENT'] } }
+        where: { reason: { in: ['RENEWAL', 'RAZORPAY_PAYMENT', 'WEBHOOK_PAYMENT_CAPTURED'] } }
       }),
       prisma.subscriptionPlan.findMany({
-        where: { isActive: true, isLegacy: false, code: { not: 'TRIAL' } },
+        where: { isActive: true, isLegacy: false, code: { notIn: ['TRIAL', 'FREE'] } },
         orderBy: [{ displayOrder: 'asc' }, { tier: 'asc' }],
         select: { id: true, name: true, code: true, tier: true, priceYearly: true, priceMonthly: true }
       }),
       prisma.subscriptionPlan.count({
-        where: { isActive: true, isLegacy: false, code: { not: 'TRIAL' } }
+        where: { isActive: true, isLegacy: false, code: { notIn: ['TRIAL', 'FREE'] } }
       }),
       prisma.subscriptionPlan.count({
         where: { OR: [{ isActive: false }, { isLegacy: true }] }
       })
     ]);
 
-    // Subscription distribution by plan (for active plans only)
+    // Subscription distribution by plan (strictly active & valid paid subscribers)
     const distributionCounts = await prisma.userSubscription.groupBy({
       by: ['planId'],
-      where: { status: 'ACTIVE' },
+      where: activeValidWhere,
       _count: { id: true }
     });
 
     const subscriptionDistribution = plans.map((p) => {
       const match = distributionCounts.find((d) => d.planId === p.id);
       return {
+        planId: p.id,
         planName: p.name,
         planCode: p.code,
         tier: p.tier,
@@ -71,18 +76,29 @@ export async function getDashboardStats(_req, res, next) {
       };
     });
 
-    // Recent payments (up to 10 latest verified payments)
+    // Recent payments (up to 10 latest verified payments, excluding secrets)
     const recentPayments = await prisma.paymentTransaction.findMany({
       where: { status: 'SUCCESS' },
       take: 10,
       orderBy: { createdAt: 'desc' },
-      include: {
+      select: {
+        id: true,
+        userId: true,
+        planId: true,
+        amount: true,
+        currency: true,
+        orderId: true,
+        paymentId: true,
+        status: true,
+        paymentProvider: true,
+        billingCycle: true,
+        createdAt: true,
         plan: { select: { name: true, code: true } },
         user: { select: { id: true, mobile: true, name: true, email: true } }
       }
     });
 
-    // Recent user signups (anonymized/aggregate safe)
+    // Recent user signups
     const recentUsers = await prisma.user.findMany({
       take: 8,
       orderBy: { createdAt: 'desc' },
@@ -90,11 +106,15 @@ export async function getDashboardStats(_req, res, next) {
         id: true,
         mobile: true,
         name: true,
+        email: true,
         role: true,
+        isActive: true,
         createdAt: true,
         subscription: {
           select: {
             status: true,
+            expiresAt: true,
+            billingCycle: true,
             plan: { select: { name: true, code: true } }
           }
         }
@@ -103,6 +123,11 @@ export async function getDashboardStats(_req, res, next) {
 
     const totalRevenuePaise = revenueResult._sum.amount || 0;
     const totalRevenueRupees = Math.round(totalRevenuePaise / 100);
+    const rawGateway = razorpayProvider.getStatus();
+    const maskedGateway = {
+      ...rawGateway,
+      keyId: rawGateway.keyId ? `${rawGateway.keyId.slice(0, 9)}••••${rawGateway.keyId.slice(-4)}` : null
+    };
 
     return res.status(200).json({
       success: true,
@@ -124,7 +149,7 @@ export async function getDashboardStats(_req, res, next) {
       subscriptionDistribution,
       recentPayments,
       recentUsers,
-      gatewayStatus: razorpayProvider.getStatus()
+      gatewayStatus: maskedGateway
     });
   } catch (error) {
     next(error);
@@ -132,81 +157,15 @@ export async function getDashboardStats(_req, res, next) {
 }
 
 // ==========================================
-// 2. USER MANAGEMENT (PRIVACY RESTRICTED)
+// 2. USER DIRECTORY & COMPLETE USER INSPECTION
 // ==========================================
 
 export async function listUsers(req, res, next) {
   try {
-    const { search = '', role, status, page = 1, limit = 20 } = req.query;
-    const pageNum = Math.max(1, parseInt(page, 10) || 1);
-    const limitNum = Math.min(100, Math.max(1, parseInt(limit, 10) || 20));
-    const skip = (pageNum - 1) * limitNum;
-
-    const where = {
-      ...(search
-        ? {
-            OR: [
-              { mobile: { contains: search } },
-              { name: { contains: search, mode: 'insensitive' } },
-              { email: { contains: search, mode: 'insensitive' } }
-            ]
-          }
-        : {}),
-      ...(role ? { role } : {}),
-      ...(status !== undefined ? { isActive: status === 'true' || status === true } : {})
-    };
-
-    const [total, users] = await Promise.all([
-      prisma.user.count({ where }),
-      prisma.user.findMany({
-        where,
-        skip,
-        take: limitNum,
-        orderBy: { createdAt: 'desc' },
-        select: {
-          id: true,
-          mobile: true,
-          name: true,
-          email: true,
-          role: true,
-          isActive: true,
-          createdAt: true,
-          updatedAt: true,
-          _count: {
-            select: {
-              events: true,
-              guests: true
-            }
-          },
-          subscription: {
-            select: {
-              id: true,
-              status: true,
-              startsAt: true,
-              expiresAt: true,
-              plan: {
-                select: {
-                  id: true,
-                  name: true,
-                  code: true,
-                  priceYearly: true
-                }
-              }
-            }
-          }
-        }
-      })
-    ]);
-
+    const result = await adminMonitoringService.listUsersDirectory(req.query);
     return res.status(200).json({
       success: true,
-      users,
-      pagination: {
-        total,
-        page: pageNum,
-        limit: limitNum,
-        totalPages: Math.ceil(total / limitNum) || 1
-      }
+      ...result
     });
   } catch (error) {
     next(error);
@@ -215,50 +174,106 @@ export async function listUsers(req, res, next) {
 
 export async function getUserDetails(req, res, next) {
   try {
-    const { id } = req.params;
-
-    // Strict privacy-safe user query: never exposes guest contacts or individual RSVPs
-    const user = await prisma.user.findUnique({
-      where: { id },
-      select: {
-        id: true,
-        mobile: true,
-        name: true,
-        email: true,
-        role: true,
-        isActive: true,
-        createdAt: true,
-        updatedAt: true,
-        _count: {
-          select: {
-            events: true,
-            guests: true,
-            customTemplates: true
-          }
-        },
-        subscription: {
-          include: { plan: true }
-        },
-        subscriptionHistory: {
-          include: { plan: true },
-          orderBy: { createdAt: 'desc' },
-          take: 10
-        },
-        paymentTransactions: {
-          include: { plan: true },
-          orderBy: { createdAt: 'desc' },
-          take: 10
-        }
-      }
-    });
-
-    if (!user) {
-      return res.status(404).json({ success: false, error: 'User not found.' });
-    }
-
+    const user = await adminMonitoringService.getUserOverview(req.params.id, req.user?.id);
     return res.status(200).json({
       success: true,
       user
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function getUserContacts(req, res, next) {
+  try {
+    const result = await adminMonitoringService.getUserContacts(req.params.id, req.query);
+    return res.status(200).json({
+      success: true,
+      ...result
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function getUserEvents(req, res, next) {
+  try {
+    const result = await adminMonitoringService.getUserEvents(req.params.id, req.query);
+    return res.status(200).json({
+      success: true,
+      ...result
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function getEventGuestsAdmin(req, res, next) {
+  try {
+    const result = await adminMonitoringService.getEventGuestsAdmin(req.params.eventId, req.query);
+    return res.status(200).json({
+      success: true,
+      ...result
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function getUserInvitations(req, res, next) {
+  try {
+    const result = await adminMonitoringService.getUserInvitations(req.params.id, req.query);
+    return res.status(200).json({
+      success: true,
+      ...result
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function getUserRsvps(req, res, next) {
+  try {
+    const result = await adminMonitoringService.getUserRsvpAnalytics(req.params.id, req.query);
+    return res.status(200).json({
+      success: true,
+      ...result
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function getUserSubscriptions(req, res, next) {
+  try {
+    const result = await adminMonitoringService.getUserSubscriptionsAndHistory(req.params.id, req.query);
+    return res.status(200).json({
+      success: true,
+      ...result
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function getUserPayments(req, res, next) {
+  try {
+    const result = await adminMonitoringService.getUserPayments(req.params.id, req.query);
+    return res.status(200).json({
+      success: true,
+      ...result
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function getUserActivity(req, res, next) {
+  try {
+    const result = await adminMonitoringService.getUserActivityTimeline(req.params.id, req.query);
+    return res.status(200).json({
+      success: true,
+      ...result
     });
   } catch (error) {
     next(error);
@@ -601,59 +616,10 @@ export async function deletePlan(req, res, next) {
 
 export async function listSubscriptions(req, res, next) {
   try {
-    const { search = '', status, planId, page = 1, limit = 20 } = req.query;
-    const pageNum = Math.max(1, parseInt(page, 10) || 1);
-    const limitNum = Math.min(100, Math.max(1, parseInt(limit, 10) || 20));
-    const skip = (pageNum - 1) * limitNum;
-
-    const where = {
-      ...(status ? { status } : {}),
-      ...(planId ? { planId } : {}),
-      ...(search
-        ? {
-            user: {
-              OR: [
-                { mobile: { contains: search } },
-                { name: { contains: search, mode: 'insensitive' } },
-                { email: { contains: search, mode: 'insensitive' } }
-              ]
-            }
-          }
-        : {})
-    };
-
-    const [total, subscriptions] = await Promise.all([
-      prisma.userSubscription.count({ where }),
-      prisma.userSubscription.findMany({
-        where,
-        skip,
-        take: limitNum,
-        orderBy: { updatedAt: 'desc' },
-        include: {
-          plan: true,
-          user: {
-            select: {
-              id: true,
-              mobile: true,
-              name: true,
-              email: true,
-              role: true,
-              createdAt: true
-            }
-          }
-        }
-      })
-    ]);
-
+    const result = await adminMonitoringService.listSubscriptionsDirectory(req.query);
     return res.status(200).json({
       success: true,
-      subscriptions,
-      pagination: {
-        total,
-        page: pageNum,
-        limit: limitNum,
-        totalPages: Math.ceil(total / limitNum) || 1
-      }
+      ...result
     });
   } catch (error) {
     next(error);
@@ -695,11 +661,14 @@ export async function adjustSubscription(req, res, next) {
 
 export async function listPaymentsAdmin(req, res, next) {
   try {
-    const { page = 1, limit = 20, status } = req.query;
+    const { page = 1, limit = 20, status, search, planCode, billingCycle } = req.query;
     const result = await paymentService.getAllPaymentsAdmin({
       page: parseInt(page, 10) || 1,
       limit: parseInt(limit, 10) || 20,
-      status
+      status,
+      search,
+      planCode,
+      billingCycle
     });
 
     return res.status(200).json({

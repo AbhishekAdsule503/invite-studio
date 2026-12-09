@@ -19,11 +19,22 @@ router.use(requireSuperAdmin);
 
 // 1. Dashboard Metrics & Analytics (aggregate-only)
 router.get('/dashboard', adminController.getDashboardStats);
+router.get('/dashboard/metrics', adminController.getDashboardStats);
 
-// 2. User Management (Privacy Restricted)
+// 2. User Directory & Complete Individual User Inspection
 router.get('/users', adminController.listUsers);
 router.get('/users/:id', adminController.getUserDetails);
+router.get('/users/:id/contacts', adminController.getUserContacts);
+router.get('/users/:id/events', adminController.getUserEvents);
+router.get('/users/:id/invitations', adminController.getUserInvitations);
+router.get('/users/:id/rsvps', adminController.getUserRsvps);
+router.get('/users/:id/subscriptions', adminController.getUserSubscriptions);
+router.get('/users/:id/payments', adminController.getUserPayments);
+router.get('/users/:id/activity', adminController.getUserActivity);
 router.patch('/users/:id/status', adminController.updateUserStatus);
+
+// 2B. Event Guest Inspection
+router.get('/events/:eventId/guests', adminController.getEventGuestsAdmin);
 
 // 3. Plan Management
 router.get('/plans', adminController.listPlansAdmin);

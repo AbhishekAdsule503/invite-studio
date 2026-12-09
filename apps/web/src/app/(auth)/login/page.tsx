@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -18,6 +18,15 @@ function isValidEmail(val: string): boolean {
 export default function LoginPage() {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<'register' | 'login'>('register');
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const tab = new URLSearchParams(window.location.search).get('tab');
+      if (tab === 'login' || tab === 'register') {
+        setActiveTab(tab);
+      }
+    }
+  }, []);
 
   // Form states
   const [name, setName] = useState('');

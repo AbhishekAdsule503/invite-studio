@@ -84,33 +84,41 @@ export default function AdminDashboardPage() {
       title: 'Total Registered Users',
       value: metrics.totalUsers.toLocaleString(),
       subtitle: `${metrics.newRegistrations30d} new registrations in last 30 days`,
+      href: '/admin/users',
+      cta: 'Open User Directory',
       icon: Users,
       color: 'text-blue-400',
-      bg: 'bg-blue-500/10 border-blue-500/20'
+      bg: 'bg-blue-500/10 border-blue-500/20 hover:border-blue-400/50'
     },
     {
       title: 'Active Subscriptions',
       value: metrics.activeSubscriptions.toLocaleString(),
       subtitle: `${metrics.renewalsCount} verified renewals & payments`,
+      href: '/admin/subscriptions?status=ACTIVE_VALID',
+      cta: 'View Active Subscribers',
       icon: Crown,
       color: 'text-emerald-400',
-      bg: 'bg-emerald-500/10 border-emerald-500/20'
+      bg: 'bg-emerald-500/10 border-emerald-500/20 hover:border-emerald-400/50'
     },
     {
       title: 'Active Free Trials',
       value: metrics.trialUsers.toLocaleString(),
       subtitle: '30-day host trial periods',
+      href: '/admin/subscriptions?status=TRIAL',
+      cta: 'View Trial Accounts',
       icon: Sparkles,
       color: 'text-amber-400',
-      bg: 'bg-amber-500/10 border-amber-500/20'
+      bg: 'bg-amber-500/10 border-amber-500/20 hover:border-amber-400/50'
     },
     {
       title: 'Verified Revenue',
       value: `₹${metrics.totalRevenueRupees.toLocaleString('en-IN')}`,
       subtitle: `${metrics.totalVerifiedTransactions} successful Razorpay payments`,
+      href: '/admin/subscriptions?tab=payments&status=SUCCESS',
+      cta: 'View Payment Report',
       icon: CreditCard,
       color: 'text-brand-accent',
-      bg: 'bg-brand-500/10 border-brand-500/20'
+      bg: 'bg-brand-500/10 border-brand-500/20 hover:border-brand-accent/60'
     }
   ];
 
@@ -159,12 +167,16 @@ export default function AdminDashboardPage() {
         {metricCards.map((m, idx) => {
           const Icon = m.icon;
           return (
-            <div
+            <Link
               key={idx}
-              className={`p-5 rounded-2xl border ${m.bg} bg-charcoal-900/60 backdrop-blur-xs flex flex-col justify-between`}
+              href={m.href}
+              aria-label={`${m.title}: ${m.value} — ${m.cta}`}
+              className={`group p-5 rounded-2xl border ${m.bg} bg-charcoal-900/60 backdrop-blur-xs flex flex-col justify-between transition-all hover:bg-charcoal-900/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent cursor-pointer`}
             >
               <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-semibold text-charcoal-400">{m.title}</span>
+                <span className="text-xs font-semibold text-charcoal-300 group-hover:text-white transition-colors">
+                  {m.title}
+                </span>
                 <div className={`p-2 rounded-xl bg-charcoal-800/80 ${m.color}`}>
                   <Icon className="w-4 h-4" />
                 </div>
@@ -173,9 +185,12 @@ export default function AdminDashboardPage() {
                 <span className="font-display font-black text-2xl sm:text-3xl text-white block">
                   {m.value}
                 </span>
-                <span className="text-[11px] text-charcoal-400 mt-1 block">{m.subtitle}</span>
+                <div className="flex items-center justify-between gap-2 mt-1.5">
+                  <span className="text-[11px] text-charcoal-400 block">{m.subtitle}</span>
+                  <ArrowUpRight className="w-3.5 h-3.5 text-charcoal-400 group-hover:text-brand-accent shrink-0 transition-colors" />
+                </div>
               </div>
-            </div>
+            </Link>
           );
         })}
       </div>
@@ -220,7 +235,7 @@ export default function AdminDashboardPage() {
             </div>
           </div>
 
-          <div className="space-y-4 pt-2">
+          <div className="space-y-2 pt-2">
             {subscriptionDistribution.length === 0 ? (
               <p className="text-xs text-charcoal-500 py-4 text-center">No active plans configured.</p>
             ) : (
@@ -228,25 +243,27 @@ export default function AdminDashboardPage() {
                 const totalPaidSubs = metrics.activeSubscriptions || 1;
                 const percentage = Math.round((item.count / totalPaidSubs) * 100);
                 return (
-                  <div key={idx} className="space-y-1.5">
+                  <Link
+                    key={idx}
+                    href={`/admin/subscriptions?planCode=${encodeURIComponent(item.planCode)}&status=ACTIVE_VALID`}
+                    className="block p-2.5 -mx-2.5 rounded-xl hover:bg-charcoal-800/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent transition-colors space-y-1.5 group"
+                  >
                     <div className="flex justify-between text-xs">
-                      <span className="font-semibold text-charcoal-200">
+                      <span className="font-semibold text-charcoal-200 group-hover:text-white transition-colors">
                         {item.planName}{' '}
-                        <span className="font-mono text-charcoal-500 text-[10px]">({item.planCode})</span>
+                        <span className="font-mono text-charcoal-400 text-[10px]">({item.planCode})</span>
                       </span>
-                      <span className="font-mono text-charcoal-400">
-                        {item.count} subscribers {metrics.activeSubscriptions > 0 ? `(${percentage}%)` : '(0%)'}
+                      <span className="font-mono text-charcoal-300">
+                        {item.count} subscribers {metrics.activeSubscriptions > 0 ? `(${percentage}%)` : '(0%)'} &rarr;
                       </span>
                     </div>
                     <div className="w-full bg-charcoal-800 h-2.5 rounded-full overflow-hidden">
                       <div
                         className={`h-full rounded-full transition-all duration-500 ${
-                          item.planCode === 'PREMIUM'
+                          item.planCode === 'FAMILY_PLUS' || item.planCode === 'PREMIUM'
                             ? 'bg-brand-accent'
-                            : item.planCode === 'STANDARD'
-                            ? 'bg-brand-600'
-                            : item.planCode === 'BASIC'
-                            ? 'bg-blue-500'
+                            : item.planCode === 'FAMILY' || item.planCode === 'STANDARD'
+                            ? 'bg-brand-500'
                             : 'bg-emerald-500'
                         }`}
                         style={{
@@ -254,7 +271,7 @@ export default function AdminDashboardPage() {
                         }}
                       />
                     </div>
-                  </div>
+                  </Link>
                 );
               })
             )}
@@ -346,7 +363,7 @@ export default function AdminDashboardPage() {
             <h3 className="font-display font-bold text-base text-white">
               Recent Verified Payments
             </h3>
-            <Link href="/admin/subscriptions" className="text-xs text-brand-accent hover:text-brand-300 font-medium">
+            <Link href="/admin/subscriptions?tab=payments&status=SUCCESS" className="text-xs text-brand-accent hover:text-brand-300 font-medium">
               View All &rarr;
             </Link>
           </div>
@@ -357,30 +374,38 @@ export default function AdminDashboardPage() {
             </div>
           ) : (
             <div className="space-y-2.5">
-              {recentPayments.map((p) => (
-                <div
-                  key={p.id}
-                  className="p-3 rounded-2xl bg-charcoal-800/40 border border-charcoal-800/70 flex items-center justify-between text-xs"
-                >
-                  <div>
-                    <div className="flex items-center space-x-2">
-                      <span className="font-semibold text-white">{p.plan?.name || 'Yearly Plan'}</span>
-                      <span className="text-charcoal-500 font-mono text-[10px]">{p.user?.mobile}</span>
+              {recentPayments.map((p) => {
+                const content = (
+                  <div className="p-3 rounded-2xl bg-charcoal-800/40 hover:bg-charcoal-800/70 border border-charcoal-800/70 flex items-center justify-between text-xs transition-colors">
+                    <div>
+                      <div className="flex items-center space-x-2">
+                        <span className="font-semibold text-white">{p.plan?.name || 'Plan'}</span>
+                        <span className="text-charcoal-400 font-mono text-[10px]">
+                          {p.user?.email || p.user?.mobile || p.user?.name || 'User'}
+                        </span>
+                      </div>
+                      <span className="text-[10px] text-charcoal-400 mt-0.5 block font-mono">
+                        Order: {p.orderId}
+                      </span>
                     </div>
-                    <span className="text-[10px] text-charcoal-400 mt-0.5 block font-mono">
-                      Order: {p.orderId}
-                    </span>
+                    <div className="text-right">
+                      <span className="font-mono font-bold text-emerald-400 text-sm block">
+                        ₹{(p.amount / 100).toLocaleString('en-IN')}
+                      </span>
+                      <span className="text-[10px] text-charcoal-400">
+                        {new Date(p.createdAt).toLocaleDateString()}
+                      </span>
+                    </div>
                   </div>
-                  <div className="text-right">
-                    <span className="font-mono font-bold text-emerald-400 text-sm block">
-                      ₹{(p.amount / 100).toLocaleString('en-IN')}
-                    </span>
-                    <span className="text-[10px] text-charcoal-500">
-                      {new Date(p.createdAt).toLocaleDateString()}
-                    </span>
-                  </div>
-                </div>
-              ))}
+                );
+                return p.user?.id ? (
+                  <Link key={p.id} href={`/admin/users/${p.user.id}`} className="block">
+                    {content}
+                  </Link>
+                ) : (
+                  <div key={p.id}>{content}</div>
+                );
+              })}
             </div>
           )}
         </div>
@@ -403,13 +428,14 @@ export default function AdminDashboardPage() {
           ) : (
             <div className="space-y-2.5">
               {recentUsers.map((u) => (
-                <div
+                <Link
                   key={u.id}
-                  className="p-3 rounded-2xl bg-charcoal-800/40 border border-charcoal-800/70 flex items-center justify-between text-xs"
+                  href={`/admin/users/${u.id}`}
+                  className="p-3 rounded-2xl bg-charcoal-800/40 hover:bg-charcoal-800/70 border border-charcoal-800/70 flex items-center justify-between text-xs transition-colors"
                 >
                   <div>
                     <div className="flex items-center space-x-2">
-                      <span className="font-semibold text-white">{u.name || u.mobile}</span>
+                      <span className="font-semibold text-white">{u.name || u.email || u.mobile || 'Host'}</span>
                       {u.role === 'SUPER_ADMIN' && (
                         <Badge variant="brand" className="bg-brand-500/20 text-brand-200 border-brand-500/30 text-[9px] px-1 py-0 uppercase">
                           Admin
@@ -417,13 +443,13 @@ export default function AdminDashboardPage() {
                       )}
                     </div>
                     <span className="text-[10px] text-charcoal-400 font-mono mt-0.5 block">
-                      {u.mobile} • Joined {new Date(u.createdAt).toLocaleDateString()}
+                      {u.email || u.mobile || u.id} &bull; Joined {new Date(u.createdAt).toLocaleDateString()}
                     </span>
                   </div>
-                  <Badge variant="default" className="border-charcoal-700 bg-charcoal-900 text-charcoal-300 text-[10px]">
-                    {u.subscription?.plan?.name || 'TRIAL'}
+                  <Badge variant="default" className="border-charcoal-700 bg-charcoal-900 text-charcoal-200 text-[10px]">
+                    {u.subscription?.plan?.name || 'No Plan'}
                   </Badge>
-                </div>
+                </Link>
               ))}
             </div>
           )}
